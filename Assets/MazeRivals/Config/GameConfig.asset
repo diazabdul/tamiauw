@@ -14,11 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxTiltAngle: 12
   tiltSpeed: 3
-  ballPushForce: 2
+  ballPushForce: 5
   ballMaxSpeed: 8
   boostForce: 10
   boostCooldown: 5
+  surfaceGravity: 30
   trapDuration: 2
   trapCooldown: 8
   roundDuration: 75
   roundsPerMatch: 4
+  ballLives: 3
+  respawnDelay: 1
+  tiltFullAngle: 25
+  tiltDeadzone: 2
+  invertTiltX: 0
+  invertTiltY: 0
+  swapTiltAxes: 0
+  joystickDeadzone: 0.1
+  invertJoyX: 0
+  invertJoyY: 0

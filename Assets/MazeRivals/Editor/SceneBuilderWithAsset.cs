@@ -34,7 +34,7 @@ public class SceneBuilderWithAsset
 
         // --- Physic Materials ---
         PhysicMaterial pmBola = GetOrCreatePhysMat(PhysMatDir + "/PM_Bola.physicMaterial",
-            0.4f, 0.4f, 0.3f, PhysicMaterialCombine.Average, PhysicMaterialCombine.Average);
+            0.4f, 0.4f, 0f, PhysicMaterialCombine.Average, PhysicMaterialCombine.Minimum);
         PhysicMaterial pmTaplak = GetOrCreatePhysMat(PhysMatDir + "/PM_Taplak.physicMaterial",
             0.5f, 0.5f, 0f, PhysicMaterialCombine.Average, PhysicMaterialCombine.Minimum);
         PhysicMaterial pmPagar = GetOrCreatePhysMat(PhysMatDir + "/PM_Pagar.physicMaterial",
@@ -96,6 +96,7 @@ public class SceneBuilderWithAsset
         mejaPivot.transform.position = new Vector3(0, 6, 0);
         Rigidbody pivotRb = mejaPivot.AddComponent<Rigidbody>();
         pivotRb.isKinematic = true;
+        pivotRb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
         var tableCtrl = mejaPivot.AddComponent<TableController>();
         SetField(tableCtrl, "config", config);
 
@@ -218,6 +219,7 @@ public class SceneBuilderWithAsset
 
         var ballCtrl = bolaMiauw.AddComponent<BallController>();
         SetField(ballCtrl, "config", config);
+        SetField(ballCtrl, "tableTransform", mejaPivot.transform);
 
         // ==========================================================
         // MIAUW (karakter, mengikuti bola)
@@ -283,22 +285,75 @@ public class SceneBuilderWithAsset
         GameObject inputGO = new GameObject("InputProvider");
         var inputProv = inputGO.AddComponent<InputProvider>();
 
-        var playerA = inputGO.AddComponent<KeyboardPlayerInput>();
-        SetField(playerA, "upKey", KeyCode.W);
-        SetField(playerA, "downKey", KeyCode.S);
-        SetField(playerA, "leftKey", KeyCode.A);
-        SetField(playerA, "rightKey", KeyCode.D);
-        SetField(playerA, "skillKey", KeyCode.Q);
+        // Keyboard inputs (fallback)
+        var playerAKbd = inputGO.AddComponent<KeyboardPlayerInput>();
+        SetField(playerAKbd, "upKey", KeyCode.W);
+        SetField(playerAKbd, "downKey", KeyCode.S);
+        SetField(playerAKbd, "leftKey", KeyCode.A);
+        SetField(playerAKbd, "rightKey", KeyCode.D);
+        SetField(playerAKbd, "skillKey", KeyCode.Q);
 
-        var playerB = inputGO.AddComponent<KeyboardPlayerInput>();
-        SetField(playerB, "upKey", KeyCode.UpArrow);
-        SetField(playerB, "downKey", KeyCode.DownArrow);
-        SetField(playerB, "leftKey", KeyCode.LeftArrow);
-        SetField(playerB, "rightKey", KeyCode.RightArrow);
-        SetField(playerB, "skillKey", KeyCode.RightShift);
+        var playerBKbd = inputGO.AddComponent<KeyboardPlayerInput>();
+        SetField(playerBKbd, "upKey", KeyCode.UpArrow);
+        SetField(playerBKbd, "downKey", KeyCode.DownArrow);
+        SetField(playerBKbd, "leftKey", KeyCode.LeftArrow);
+        SetField(playerBKbd, "rightKey", KeyCode.RightArrow);
+        SetField(playerBKbd, "skillKey", KeyCode.RightShift);
 
-        SetField(inputProv, "playerAInput", playerA);
-        SetField(inputProv, "playerBInput", playerB);
+        SetField(inputProv, "playerAKeyboard", playerAKbd);
+        SetField(inputProv, "playerBKeyboard", playerBKbd);
+
+        // ==========================================================
+        // SERIAL CONTROLLER (Ardity) + MANAGER
+        // ==========================================================
+
+        GameObject serialGO = new GameObject("SerialControllerManager");
+
+        // Ardity SerialController untuk Player 1
+        GameObject serial1GO = new GameObject("SerialPlayer1");
+        serial1GO.transform.SetParent(serialGO.transform);
+        var sc1 = serial1GO.AddComponent<SerialController>();
+        sc1.portName = "COM3";
+        sc1.baudRate = 115200;
+        sc1.reconnectionDelay = 1000;
+        sc1.maxUnreadMessages = 1;
+        serial1GO.SetActive(false);  // nonaktif default, aktifkan manual di Inspector
+
+        // Ardity SerialController untuk Player 2
+        GameObject serial2GO = new GameObject("SerialPlayer2");
+        serial2GO.transform.SetParent(serialGO.transform);
+        var sc2 = serial2GO.AddComponent<SerialController>();
+        sc2.portName = "COM4";
+        sc2.baudRate = 115200;
+        sc2.reconnectionDelay = 1000;
+        sc2.maxUnreadMessages = 1;
+        serial2GO.SetActive(false);  // nonaktif default, aktifkan manual di Inspector
+
+        var serialMgr = serialGO.AddComponent<SerialControllerManager>();
+        SetField(serialMgr, "serialPlayer1", sc1);
+        SetField(serialMgr, "serialPlayer2", sc2);
+
+        var debugUI = serialGO.AddComponent<ControllerDebugUI>();
+        SetField(debugUI, "serialManager", serialMgr);
+
+        // Set mode Auto agar otomatis fallback
+        SetField(inputProv, "mode", InputMode.Auto);
+
+        // Arduino inputs (per player)
+        var playerAArduino = inputGO.AddComponent<ArduinoPlayerInput>();
+        playerAArduino.SetSerialManager(serialMgr);
+        playerAArduino.SetConfig(config);
+        playerAArduino.SetPlayerId(1);
+
+        var playerBArduino = inputGO.AddComponent<ArduinoPlayerInput>();
+        playerBArduino.SetSerialManager(serialMgr);
+        playerBArduino.SetConfig(config);
+        playerBArduino.SetPlayerId(2);
+
+        SetField(inputProv, "playerAArduino", playerAArduino);
+        SetField(inputProv, "playerBArduino", playerBArduino);
+        SetField(debugUI, "arduinoA", playerAArduino);
+        SetField(debugUI, "arduinoB", playerBArduino);
 
         // ==========================================================
         // MANAGERS
@@ -462,13 +517,14 @@ public class SceneBuilderWithAsset
         if (pm == null)
         {
             pm = new PhysicMaterial(Path.GetFileNameWithoutExtension(path));
-            pm.dynamicFriction = dynFriction;
-            pm.staticFriction = staticFriction;
-            pm.bounciness = bounciness;
-            pm.frictionCombine = frictionCombine;
-            pm.bounceCombine = bounceCombine;
             AssetDatabase.CreateAsset(pm, path);
         }
+        pm.dynamicFriction = dynFriction;
+        pm.staticFriction = staticFriction;
+        pm.bounciness = bounciness;
+        pm.frictionCombine = frictionCombine;
+        pm.bounceCombine = bounceCombine;
+        EditorUtility.SetDirty(pm);
         return pm;
     }
 

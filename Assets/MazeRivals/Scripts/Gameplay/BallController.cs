@@ -4,6 +4,7 @@ using UnityEngine;
 public class BallController : MonoBehaviour
 {
     [SerializeField] GameConfig config;
+    [SerializeField] Transform tableTransform;
 
     Rigidbody _rb;
     IBallInput _input;
@@ -13,6 +14,7 @@ public class BallController : MonoBehaviour
     public float BoostCooldownRemaining => _boostCooldownTimer;
 
     public void Inject(IBallInput input) => _input = input;
+    public void SetTableTransform(Transform t) => tableTransform = t;
 
     public void ResetSkill()
     {
@@ -39,6 +41,12 @@ public class BallController : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (tableTransform != null)
+        {
+            Vector3 surfaceDown = -tableTransform.up;
+            _rb.AddForce(surfaceDown * config.surfaceGravity, ForceMode.Acceleration);
+        }
+
         if (_input == null) return;
 
         Vector2 move = _input.Move;

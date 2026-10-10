@@ -12,6 +12,8 @@ public class GameConfig : ScriptableObject
     public float ballMaxSpeed = 8f;
     public float boostForce = 10f;
     public float boostCooldown = 5f;
+    [Tooltip("Gaya tekan bola ke permukaan meja (m/s²). Cegah bola lompat/memantul.")]
+    public float surfaceGravity = 30f;
 
     [Header("Trap")]
     public float trapDuration = 2f;
@@ -22,4 +24,16 @@ public class GameConfig : ScriptableObject
     public int roundsPerMatch = 4;
     public int ballLives = 3;
     public float respawnDelay = 1f;
+
+    [Header("Arduino - Tilt (MPU6050)")]
+    public float tiltFullAngle = 25f;
+    public float tiltDeadzone = 2f;
+    public bool invertTiltX = false;
+    public bool invertTiltY = false;
+    public bool swapTiltAxes = false;
+
+    [Header("Arduino - Joystick")]
+    public float joystickDeadzone = 0.1f;
+    public bool invertJoyX = false;
+    public bool invertJoyY = false;
 }
