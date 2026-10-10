@@ -1,12 +1,11 @@
 using UnityEngine;
 
-public enum GameState { WaitingToStart, Playing, SwapScreen, MatchEnd }
+public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd }
 
 public class RoundManager : MonoBehaviour
 {
     [SerializeField] GameConfig config;
     [SerializeField] BallController ballController;
-    [SerializeField] TableController tableController;
     [SerializeField] InputProvider inputProvider;
     [SerializeField] ScoreManager scoreManager;
     [SerializeField] GameUI gameUI;
@@ -14,33 +13,87 @@ public class RoundManager : MonoBehaviour
     [SerializeField] Material ballMatPlayerA;
     [SerializeField] Material ballMatPlayerB;
 
+    TableController _tableController;
     Vector3 _ballStartPos;
     int _currentRound;
     float _timer;
-    GameState _state;
+    GameState _state = GameState.Idle;
 
     bool _playerAIsTable;
     int _livesRemaining;
     float _respawnTimer;
     bool _isRespawning;
 
+    FinishZone _finishZone;
+    FallZone[] _fallZones;
+
     public void SetBallStartPosition(Vector3 pos) => _ballStartPos = pos;
 
-    void Start()
+    public void OnLevelLoaded(LevelData level)
     {
-        if (ballController != null)
-            _ballStartPos = ballController.transform.position;
+        _ballStartPos = level.ballSpawnPosition;
 
-        var finishZone = FindObjectOfType<FinishZone>();
-        if (finishZone != null)
-            finishZone.onBallFinish.AddListener(OnBallFinish);
+        _tableController = FindObjectOfType<TableController>();
+        if (_tableController == null)
+        {
+            Debug.LogError("TableController tidak ditemukan di level scene!");
+            return;
+        }
 
-        var fallZone = FindObjectOfType<FallZone>();
-        if (fallZone != null)
-            fallZone.onBallFell.AddListener(OnBallFell);
+        _tableController.SetLevel(level);
+
+        // Wire ball table reference
+        ballController.SetTableTransform(_tableController.transform);
+
+        // Bind zones
+        BindZones();
+
+        // Show ball and start
+        ballController.gameObject.SetActive(true);
+        if (gameUI != null) gameUI.gameObject.SetActive(true);
 
         scoreManager.Reset();
         StartMatch();
+    }
+
+    void BindZones()
+    {
+        // Unbind previous
+        if (_finishZone != null)
+            _finishZone.onBallFinish.RemoveListener(OnBallFinish);
+        if (_fallZones != null)
+        {
+            foreach (var fz in _fallZones)
+                if (fz != null) fz.onBallFell.RemoveListener(OnBallFell);
+        }
+
+        // Bind new
+        _finishZone = FindObjectOfType<FinishZone>();
+        if (_finishZone != null)
+            _finishZone.onBallFinish.AddListener(OnBallFinish);
+
+        _fallZones = FindObjectsOfType<FallZone>();
+        if (_fallZones != null)
+        {
+            foreach (var fz in _fallZones)
+                if (fz != null) fz.onBallFell.AddListener(OnBallFell);
+        }
+    }
+
+    public void OnLevelUnloading()
+    {
+        _state = GameState.Idle;
+        Time.timeScale = 1f;
+
+        if (ballController != null)
+            ballController.gameObject.SetActive(false);
+        if (gameUI != null)
+        {
+            gameUI.HideAll();
+            gameUI.gameObject.SetActive(false);
+        }
+
+        _tableController = null;
     }
 
     void StartMatch()
@@ -81,7 +134,7 @@ public class RoundManager : MonoBehaviour
 
         ResetBall();
         ResetTable();
-        tableController.ResetSkill();
+        _tableController.ResetSkill();
         ballController.ResetSkill();
         WireInput();
         UpdateBallColor();
@@ -112,6 +165,9 @@ public class RoundManager : MonoBehaviour
     {
         switch (_state)
         {
+            case GameState.Idle:
+                break;
+
             case GameState.SwapScreen:
                 if (Input.GetKeyDown(KeyCode.Space))
                     StartRound();
@@ -120,7 +176,7 @@ public class RoundManager : MonoBehaviour
             case GameState.Playing:
                 _timer -= Time.deltaTime;
                 gameUI.UpdateTimer(_timer);
-                gameUI.UpdateTrapCooldown(tableController.TrapCooldownRemaining);
+                gameUI.UpdateTrapCooldown(_tableController.TrapCooldownRemaining);
                 gameUI.UpdateBoostCooldown(ballController.BoostCooldownRemaining);
 
                 if (_isRespawning)
@@ -144,8 +200,19 @@ public class RoundManager : MonoBehaviour
                     gameUI.HideAll();
                     StartMatch();
                 }
+                if (Input.GetKeyDown(KeyCode.Escape))
+                {
+                    ReturnToMenu();
+                }
                 break;
         }
+    }
+
+    void ReturnToMenu()
+    {
+        OnLevelUnloading();
+        if (GameSceneLoader.Instance != null)
+            GameSceneLoader.Instance.LoadMainMenu();
     }
 
     public void OnBallFinish()
@@ -215,7 +282,7 @@ public class RoundManager : MonoBehaviour
     void EndRound()
     {
         SetGameFrozen(true);
-        tableController.ResetSkill();
+        _tableController.ResetSkill();
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
 
         if (_currentRound >= config.roundsPerMatch)
@@ -224,7 +291,8 @@ public class RoundManager : MonoBehaviour
             string result = "MATCH SELESAI!\n\n"
                 + "Pemain A: " + scoreManager.ScoreA + " poin\n"
                 + "Pemain B: " + scoreManager.ScoreB + " poin\n\n"
-                + "Pemenang: " + scoreManager.GetWinner();
+                + "Pemenang: " + scoreManager.GetWinner()
+                + "\n\nTekan R untuk main lagi\nTekan ESC untuk ke menu";
             gameUI.ShowMatchEnd(result);
         }
         else
@@ -244,13 +312,13 @@ public class RoundManager : MonoBehaviour
 
     void ResetTable()
     {
-        tableController.GetComponent<Rigidbody>().MoveRotation(Quaternion.identity);
+        _tableController.GetComponent<Rigidbody>().MoveRotation(Quaternion.identity);
     }
 
     void WireInput()
     {
         inputProvider.SetRoles(_playerAIsTable);
-        tableController.Inject(inputProvider.TableInput);
+        _tableController.Inject(inputProvider.TableInput);
         ballController.Inject(inputProvider.BallInput);
     }
 
@@ -259,7 +327,7 @@ public class RoundManager : MonoBehaviour
         if (frozen)
         {
             Time.timeScale = 0f;
-            tableController.Inject(null);
+            if (_tableController != null) _tableController.Inject(null);
             ballController.Inject(null);
             Rigidbody rb = ballController.GetComponent<Rigidbody>();
             rb.velocity = Vector3.zero;

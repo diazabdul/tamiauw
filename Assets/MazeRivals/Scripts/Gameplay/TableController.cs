@@ -8,11 +8,13 @@ public class TableController : MonoBehaviour
 
     Rigidbody _rb;
     ITableInput _input;
+    LevelData _level;
     float _trapCooldownTimer;
 
     public float TrapCooldownRemaining => _trapCooldownTimer;
 
     public void Inject(ITableInput input) => _input = input;
+    public void SetLevel(LevelData level) => _level = level;
 
     public void ResetSkill()
     {
@@ -49,10 +51,11 @@ public class TableController : MonoBehaviour
         if (_input == null) return;
 
         Vector2 tilt = _input.Tilt;
-        float maxAngle = config.maxTiltAngle;
+        float maxPitch = _level != null ? _level.maxPitch : config.maxTiltAngle;
+        float maxRoll = _level != null ? _level.maxRoll : config.maxTiltAngle;
 
-        float angleX = -tilt.y * maxAngle;
-        float angleZ = tilt.x * maxAngle;
+        float angleX = -tilt.y * maxPitch;
+        float angleZ = tilt.x * maxRoll;
 
         Quaternion target = Quaternion.Euler(angleX, 0f, angleZ);
         _rb.MoveRotation(target);

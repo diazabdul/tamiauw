@@ -12,6 +12,8 @@ public class GameConfig : ScriptableObject
     public float ballMaxSpeed = 8f;
     public float boostForce = 10f;
     public float boostCooldown = 5f;
+    [Tooltip("Gaya tekan bola ke permukaan meja (m/s²). Cegah bola lompat/memantul.")]
+    public float surfaceGravity = 30f;
 
     [Header("Trap")]
     public float trapDuration = 2f;

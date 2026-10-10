@@ -88,7 +88,7 @@ public class GameUI : MonoBehaviour
     public void ShowMatchEnd(string result)
     {
         matchEndPanel.SetActive(true);
-        matchEndText.text = result + "\n\nTekan R untuk main lagi";
+        matchEndText.text = result;
     }
 
     public void HideAll()

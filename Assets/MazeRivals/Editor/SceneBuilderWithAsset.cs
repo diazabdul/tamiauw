@@ -34,7 +34,7 @@ public class SceneBuilderWithAsset
 
         // --- Physic Materials ---
         PhysicMaterial pmBola = GetOrCreatePhysMat(PhysMatDir + "/PM_Bola.physicMaterial",
-            0.4f, 0.4f, 0.3f, PhysicMaterialCombine.Average, PhysicMaterialCombine.Average);
+            0.4f, 0.4f, 0f, PhysicMaterialCombine.Average, PhysicMaterialCombine.Minimum);
         PhysicMaterial pmTaplak = GetOrCreatePhysMat(PhysMatDir + "/PM_Taplak.physicMaterial",
             0.5f, 0.5f, 0f, PhysicMaterialCombine.Average, PhysicMaterialCombine.Minimum);
         PhysicMaterial pmPagar = GetOrCreatePhysMat(PhysMatDir + "/PM_Pagar.physicMaterial",
@@ -96,6 +96,7 @@ public class SceneBuilderWithAsset
         mejaPivot.transform.position = new Vector3(0, 6, 0);
         Rigidbody pivotRb = mejaPivot.AddComponent<Rigidbody>();
         pivotRb.isKinematic = true;
+        pivotRb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
         var tableCtrl = mejaPivot.AddComponent<TableController>();
         SetField(tableCtrl, "config", config);
 
@@ -218,6 +219,7 @@ public class SceneBuilderWithAsset
 
         var ballCtrl = bolaMiauw.AddComponent<BallController>();
         SetField(ballCtrl, "config", config);
+        SetField(ballCtrl, "tableTransform", mejaPivot.transform);
 
         // ==========================================================
         // MIAUW (karakter, mengikuti bola)
@@ -515,13 +517,14 @@ public class SceneBuilderWithAsset
         if (pm == null)
         {
             pm = new PhysicMaterial(Path.GetFileNameWithoutExtension(path));
-            pm.dynamicFriction = dynFriction;
-            pm.staticFriction = staticFriction;
-            pm.bounciness = bounciness;
-            pm.frictionCombine = frictionCombine;
-            pm.bounceCombine = bounceCombine;
             AssetDatabase.CreateAsset(pm, path);
         }
+        pm.dynamicFriction = dynFriction;
+        pm.staticFriction = staticFriction;
+        pm.bounciness = bounciness;
+        pm.frictionCombine = frictionCombine;
+        pm.bounceCombine = bounceCombine;
+        EditorUtility.SetDirty(pm);
         return pm;
     }
 
