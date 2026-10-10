@@ -1,20 +1,37 @@
 using UnityEngine;
 
+public enum BallState { Unbound, OnTable, Resting, Falling }
+
+// Bola bergerak di dunia 2D (Plane2DWorld) dalam koordinat plane meja, lalu visualnya
+// ditempelkan ke permukaan meja tiap frame. Fisika 3D hanya dipakai saat bola jatuh.
+[DefaultExecutionOrder(-50)]
 [RequireComponent(typeof(Rigidbody))]
 public class BallController : MonoBehaviour
 {
     [SerializeField] GameConfig config;
-    [SerializeField] Transform tableTransform;
 
     Rigidbody _rb;
+    SphereCollider _col;
     IBallInput _input;
     float _boostCooldownTimer;
     bool _boostRequested;
 
+    TableSurface _table;
+    Plane2DWorld _world;
+    FinishZone _finish;
+    BallState _state = BallState.Unbound;
+    Vector2 _restPos;
+    Vector2 _lastPlanePos;
+    bool _finishFired;
+    float _radius;
+    float _speedCap;
+    bool[] _inZone = new bool[0];
+
     public float BoostCooldownRemaining => _boostCooldownTimer;
+    public BallState State => _state;
+    public float Radius { get { Init(); return _radius; } }
 
     public void Inject(IBallInput input) => _input = input;
-    public void SetTableTransform(Transform t) => tableTransform = t;
 
     public void ResetSkill()
     {
@@ -22,11 +39,115 @@ public class BallController : MonoBehaviour
         _boostRequested = false;
     }
 
-    void Awake()
+    void Awake() => Init();
+
+    void Init()
     {
+        if (_rb != null) return;
         _rb = GetComponent<Rigidbody>();
+        _col = GetComponent<SphereCollider>();
+        float scale = Mathf.Max(transform.lossyScale.x, transform.lossyScale.y, transform.lossyScale.z);
+        _radius = _col.radius * scale;
+        EnterKinematic();
+    }
+
+    public void BindLevel(TableSurface table, Plane2DWorld world, FinishZone finish)
+    {
+        Init();
+        _table = table;
+        _world = world;
+        _finish = finish;
+        _state = BallState.Resting;
+        _restPos = table.center;
+        _lastPlanePos = _restPos;
+        _world.Body.simulated = false;
+        _inZone = new bool[world.Zones.Count];
+        _world.BumperHit += OnBumperHit;
+    }
+
+    public void Unbind()
+    {
+        Init();
+        if (_world != null) _world.BumperHit -= OnBumperHit;
+        EnterKinematic();
+        _state = BallState.Unbound;
+        _table = null;
+        _world = null;
+        _finish = null;
+    }
+
+    // Taruh bola di plane lalu mulai simulasi.
+    public void ResetTo(Vector2 planePos)
+    {
+        if (_world == null) return;
+        EnterKinematic();
+        _state = BallState.OnTable;
+        _finishFired = false;
+        _speedCap = config.ballMaxSpeed;
+        System.Array.Clear(_inZone, 0, _inZone.Length);
+
+        Rigidbody2D body = _world.Body;
+        body.simulated = true;
+        body.position = planePos;
+        body.transform.position = planePos;
+        body.velocity = Vector2.zero;
+        _lastPlanePos = planePos;
+        SyncVisual();
+    }
+
+    // Diam di plane (menunggu respawn), tetap ikut miring bersama meja.
+    public void PlaceAtRest(Vector2 planePos)
+    {
+        if (_world == null) return;
+        EnterKinematic();
+        _state = BallState.Resting;
+        _restPos = planePos;
+        _lastPlanePos = planePos;
+        _world.Body.simulated = false;
+        SyncVisual();
+    }
+
+    public void Freeze()
+    {
+        if (_world != null && _world.Body != null)
+            _world.Body.velocity = Vector2.zero;
+        if (_state == BallState.Falling)
+        {
+            _rb.velocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+        }
+    }
+
+    void EnterKinematic()
+    {
+        _rb.interpolation = RigidbodyInterpolation.None;
+        if (!_rb.isKinematic)
+        {
+            _rb.velocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+        }
+        _rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
+        _rb.isKinematic = true;
+        _col.enabled = false;
+    }
+
+    void BeginFall()
+    {
+        Vector2 v = _world.Body.velocity;
+        Vector3 worldVelocity = _table.transform.TransformDirection(new Vector3(v.x, 0f, v.y));
+
+        _world.Body.simulated = false;
+        _state = BallState.Falling;
+
+        Physics.SyncTransforms();
+        _col.isTrigger = true;
+        _col.enabled = true;
+        _rb.isKinematic = false;
+        _rb.useGravity = true;
         _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
+        _rb.velocity = worldVelocity;
+        _rb.angularVelocity = Vector3.zero;
     }
 
     void Update()
@@ -41,39 +162,151 @@ public class BallController : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (tableTransform != null)
+        if (_state != BallState.OnTable) return;
+        if (_table == null || _world == null)
         {
-            Vector3 surfaceDown = -tableTransform.up;
-            _rb.AddForce(surfaceDown * config.surfaceGravity, ForceMode.Acceleration);
+            _state = BallState.Unbound;
+            return;
         }
 
-        if (_input == null) return;
+        Rigidbody2D body = _world.Body;
 
-        Vector2 move = _input.Move;
-        if (move.sqrMagnitude > 0.01f)
-        {
-            Vector3 force = new Vector3(-move.x, 0f, -move.y) * config.ballPushForce;
-            _rb.AddForce(force, ForceMode.Force);
-        }
+        Vector3 gLocal = Quaternion.Inverse(_table.transform.rotation) * Physics.gravity;
+        body.AddForce(new Vector2(gLocal.x, gLocal.z) * (config.planeGravityScale * body.mass));
 
-        if (_boostRequested)
+        ApplyZones(body);
+
+        if (_input != null)
         {
-            _boostRequested = false;
-            Vector3 dir;
+            Vector2 move = _input.Move;
+            Vector2 push = new Vector2(-move.x, -move.y);
             if (move.sqrMagnitude > 0.01f)
-                dir = new Vector3(-move.x, 0f, -move.y).normalized;
-            else if (_rb.velocity.sqrMagnitude > 0.01f)
-                dir = _rb.velocity.normalized;
-            else
-                dir = Vector3.forward;
+                body.AddForce(push * config.ballPushForce);
 
-            _rb.AddForce(dir * config.boostForce, ForceMode.Impulse);
-            _boostCooldownTimer = config.boostCooldown;
+            if (_boostRequested)
+            {
+                _boostRequested = false;
+                Vector2 dir;
+                if (move.sqrMagnitude > 0.01f)
+                    dir = push.normalized;
+                else if (body.velocity.sqrMagnitude > 0.01f)
+                    dir = body.velocity.normalized;
+                else
+                    dir = Vector2.up;
+
+                body.velocity += dir * config.boostForce;
+                _speedCap = Mathf.Max(_speedCap, body.velocity.magnitude);
+                _boostCooldownTimer = config.boostCooldown;
+            }
         }
 
-        if (_rb.velocity.magnitude > config.ballMaxSpeed)
+        _speedCap = Mathf.MoveTowards(_speedCap, config.ballMaxSpeed, config.overSpeedDecay * Time.fixedDeltaTime);
+        if (body.velocity.magnitude > _speedCap)
+            body.velocity = body.velocity.normalized * _speedCap;
+
+        Vector2 p = body.position;
+
+        if (!_table.Contains(p))
         {
-            _rb.velocity = _rb.velocity.normalized * config.ballMaxSpeed;
+            BeginFall();
+            return;
         }
+
+        var holes = _world.Holes;
+        for (int i = 0; i < holes.Count; i++)
+        {
+            float r = holes[i].radius - config.holeFallMargin;
+            if ((p - holes[i].position).sqrMagnitude < r * r)
+            {
+                BeginFall();
+                return;
+            }
+        }
+
+        if (!_finishFired && _finish != null
+            && _finish.ContainsWorldPoint(_table.PlaneToWorld(p, _radius), _radius))
+        {
+            _finishFired = true;
+            _finish.onBallFinish?.Invoke();
+        }
+    }
+
+    void ApplyZones(Rigidbody2D body)
+    {
+        var zones = _world.Zones;
+        Vector2 p = body.position;
+        float drag = config.ballLinearDrag;
+        Vector2 force = Vector2.zero;
+
+        for (int i = 0; i < zones.Count; i++)
+        {
+            bool inside = zones[i].Contains(p);
+            bool entered = inside && !_inZone[i];
+            _inZone[i] = inside;
+            if (!inside) continue;
+
+            Plane2DWorld.ZoneInfo z = zones[i];
+            switch (z.type)
+            {
+                case ZoneType.Sticky:
+                    drag += z.strength;
+                    break;
+                case ZoneType.Slippery:
+                    drag *= z.strength;
+                    break;
+                case ZoneType.Fan:
+                    force += z.forward * z.strength;
+                    break;
+                case ZoneType.BoostPad:
+                    if (entered)
+                    {
+                        body.velocity += z.forward * z.strength;
+                        _speedCap = Mathf.Max(_speedCap, body.velocity.magnitude);
+                    }
+                    break;
+            }
+        }
+
+        body.drag = drag;
+        if (force != Vector2.zero)
+            body.AddForce(force * body.mass);
+    }
+
+    void OnBumperHit(Vector2 direction, float strength)
+    {
+        if (_state != BallState.OnTable) return;
+        Rigidbody2D body = _world.Body;
+        float speed = Mathf.Max(strength, body.velocity.magnitude);
+        body.velocity = direction * speed;
+        _speedCap = Mathf.Max(_speedCap, speed);
+    }
+
+    void LateUpdate()
+    {
+        if (_state == BallState.OnTable || _state == BallState.Resting)
+        {
+            if (_table == null || _world == null)
+            {
+                _state = BallState.Unbound;
+                return;
+            }
+            SyncVisual();
+        }
+    }
+
+    void SyncVisual()
+    {
+        Vector2 p = _state == BallState.OnTable ? (Vector2)_world.Body.transform.position : _restPos;
+        transform.position = _table.PlaneToWorld(p, _radius);
+
+        Vector2 d = p - _lastPlanePos;
+        if (d.sqrMagnitude > 1e-8f)
+        {
+            Vector3 worldDir = _table.transform.TransformDirection(new Vector3(d.x, 0f, d.y)).normalized;
+            Vector3 axis = Vector3.Cross(_table.transform.up, worldDir);
+            float angle = d.magnitude / Mathf.Max(_radius, 0.01f) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.AngleAxis(angle, axis) * transform.rotation;
+        }
+        _lastPlanePos = p;
     }
 }

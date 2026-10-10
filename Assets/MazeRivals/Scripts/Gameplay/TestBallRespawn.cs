@@ -1,20 +1,23 @@
 using UnityEngine;
 
+// Pengganti RoundManager di scene uji: membuat dunia 2D, memasang bola, dan respawn saat jatuh.
 public class TestBallRespawn : MonoBehaviour
 {
-    [SerializeField] Vector3 startPos;
+    [SerializeField] BallController ballController;
+    [SerializeField] TableSurface surface;
+    [SerializeField] GameConfig config;
+    [SerializeField] Vector2 startPlane;
+
+    void Start()
+    {
+        var world = Plane2DWorld.Create(surface, config, ballController.Radius);
+        ballController.BindLevel(surface, world, null);
+        ballController.ResetTo(startPlane);
+    }
 
     void Update()
     {
-        if (transform.position.y < 2f)
-        {
-            transform.position = startPos;
-            var rb = GetComponent<Rigidbody>();
-            if (rb != null)
-            {
-                rb.velocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
-            }
-        }
+        if (ballController.State == BallState.Falling && ballController.transform.position.y < 2f)
+            ballController.ResetTo(startPlane);
     }
 }

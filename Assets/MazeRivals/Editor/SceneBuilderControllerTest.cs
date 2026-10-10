@@ -87,6 +87,11 @@ public class SceneBuilderControllerTest
         var mejaMat = GetOrCreateMaterial(MatDir + "/TestMejaMat.mat", new Color(0.55f, 0.4f, 0.25f));
         permukaan.GetComponent<Renderer>().sharedMaterial = mejaMat;
 
+        var surface = mejaPivot.AddComponent<TableSurface>();
+        surface.surfaceHeight = 0.2f;
+        surface.center = Vector2.zero;
+        surface.size = new Vector2(16f, 10f);
+
         // Dinding pembatas (4 sisi)
         float wallH = 0.8f;
         float wallY = 0.2f + wallH / 2f;
@@ -101,11 +106,9 @@ public class SceneBuilderControllerTest
         // BOLA
         // ==========================================================
 
-        Vector3 ballStartPos = new Vector3(0, 7f, 0);
-
         GameObject bola = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         bola.name = "Bola_Test";
-        bola.transform.position = ballStartPos;
+        bola.transform.position = new Vector3(0, 6.7f, 0);
         bola.tag = "Ball";
 
         SphereCollider ballSC = bola.GetComponent<SphereCollider>();
@@ -123,7 +126,6 @@ public class SceneBuilderControllerTest
 
         var ballCtrl = bola.AddComponent<BallController>();
         SetField(ballCtrl, "config", config);
-        SetField(ballCtrl, "tableTransform", mejaPivot.transform);
 
         // ==========================================================
         // ZONA JATUH (catch-all)
@@ -196,7 +198,10 @@ public class SceneBuilderControllerTest
         // ==========================================================
 
         var respawner = bola.AddComponent<TestBallRespawn>();
-        SetField(respawner, "startPos", ballStartPos);
+        SetField(respawner, "ballController", ballCtrl);
+        SetField(respawner, "surface", surface);
+        SetField(respawner, "config", config);
+        SetField(respawner, "startPlane", Vector2.zero);
 
         // ==========================================================
         // SAVE
@@ -221,6 +226,7 @@ public class SceneBuilderControllerTest
         wall.transform.localScale = scale;
         wall.GetComponent<Renderer>().sharedMaterial = mat;
         wall.GetComponent<BoxCollider>().sharedMaterial = physMat;
+        wall.AddComponent<TableWall>();
     }
 
     // ================================================================

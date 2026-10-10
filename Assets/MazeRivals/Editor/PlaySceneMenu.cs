@@ -30,6 +30,18 @@ public static class PlaySceneMenu
         PlayScene("Assets/Scenes/Level_MejaDapur.unity");
     }
 
+    [MenuItem("Tools/Maze Rivals/Play Scene/Level - Wastafel (Greybox)", priority = BasePriority + 12)]
+    static void PlayWastafel()
+    {
+        PlayScene("Assets/Scenes/Level_Wastafel.unity");
+    }
+
+    [MenuItem("Tools/Maze Rivals/Play Scene/Sandbox - Obstacle", priority = BasePriority + 11)]
+    static void PlaySandbox()
+    {
+        PlayScene("Assets/Scenes/Sandbox_Obstacle.unity");
+    }
+
     [MenuItem("Tools/Maze Rivals/Play Scene/Controller Test", priority = BasePriority + 20)]
     static void PlayControllerTest()
     {

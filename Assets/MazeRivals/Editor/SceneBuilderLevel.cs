@@ -90,6 +90,9 @@ public class SceneBuilderLevel
         var tableCtrl = mejaPivot.AddComponent<TableController>();
         if (config != null) SetField(tableCtrl, "config", config);
 
+        Renderer[] boardRenderers = null;
+        Renderer[] clothRenderers = null;
+
         // --- Meja_Kayu ---
         GameObject mejaKayuPrefab = LoadFBX("Meja_Kayu.fbx");
         if (mejaKayuPrefab != null)
@@ -104,6 +107,7 @@ public class SceneBuilderLevel
             Transform papan = FindDeep(mejaKayu.transform, "Meja_Papan");
             if (papan != null)
             {
+                boardRenderers = papan.GetComponentsInChildren<Renderer>();
                 var mc = papan.gameObject.AddComponent<MeshCollider>();
                 mc.convex = false;
                 MeshFilter mf = papan.GetComponent<MeshFilter>();
@@ -117,8 +121,11 @@ public class SceneBuilderLevel
         {
             GameObject taplak = InstantiateFBX(taplakPrefab, mejaPivot.transform, Vector3.zero, Quaternion.identity, Vector3.one);
             taplak.name = "Taplak";
+            clothRenderers = taplak.GetComponentsInChildren<Renderer>();
             AddMeshCollidersRecursive(taplak, pmTaplak);
         }
+
+        SetupTableSurface(mejaPivot, boardRenderers, clothRenderers);
 
         // --- Pagar_Level1 ---
         GameObject pagarPrefab = LoadFBX("Pagar_Level1.fbx");
@@ -158,10 +165,10 @@ public class SceneBuilderLevel
         finishCol.size = new Vector3(1.85f, 1f, 11.08f);
         zonaFinish.AddComponent<FinishZone>();
 
-        // --- Trigger Lubang ---
-        CreateHoleTrigger("Trigger_Lubang_1", mejaPivot.transform, new Vector3(1.85f, -0.6f, -2.54f), 0.8f);
-        CreateHoleTrigger("Trigger_Lubang_2", mejaPivot.transform, new Vector3(1.85f, -0.6f, 2.54f), 0.8f);
-        CreateHoleTrigger("Trigger_Lubang_3", mejaPivot.transform, new Vector3(-5.31f, -0.6f, 0), 0.9f);
+        // --- Lubang ---
+        CreateTableHole("Lubang_1", mejaPivot.transform, new Vector2(1.85f, -2.54f), 0.8f);
+        CreateTableHole("Lubang_2", mejaPivot.transform, new Vector2(1.85f, 2.54f), 0.8f);
+        CreateTableHole("Lubang_3", mejaPivot.transform, new Vector2(-5.31f, 0f), 0.9f);
 
         // ==========================================================
         // TAMY (karakter animasi, berdiri di samping meja)
@@ -233,6 +240,15 @@ public class SceneBuilderLevel
 
     public static void ScaffoldLevelScene(string scenePath, string levelName)
     {
+        ScaffoldLevelScene(scenePath, levelName, new Vector2(24f, 12f));
+    }
+
+    // tableSize = (lebar x, kedalaman z) dalam unit lokal meja.
+    public static void ScaffoldLevelScene(string scenePath, string levelName, Vector2 tableSize)
+    {
+        float halfW = tableSize.x * 0.5f;
+        float halfD = tableSize.y * 0.5f;
+
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         // BootstrapChecker
@@ -277,15 +293,26 @@ public class SceneBuilderLevel
         surface.name = "TableSurface_Placeholder";
         surface.transform.SetParent(mejaPivot.transform);
         surface.transform.localPosition = Vector3.zero;
-        surface.transform.localScale = new Vector3(24, 0.2f, 12);
+        surface.transform.localScale = new Vector3(tableSize.x, 0.2f, tableSize.y);
+
+        var tableSurface = mejaPivot.AddComponent<TableSurface>();
+        tableSurface.surfaceHeight = 0.1f;
+        tableSurface.center = Vector2.zero;
+        tableSurface.size = tableSize;
+
+        // Pagar tepi (TableWall dicerminkan ke fisika 2D)
+        CreateScaffoldWall("Pagar_Atas", mejaPivot.transform, new Vector3(0, 0.6f, halfD + 0.1f), new Vector3(tableSize.x + 0.4f, 1f, 0.2f));
+        CreateScaffoldWall("Pagar_Bawah", mejaPivot.transform, new Vector3(0, 0.6f, -halfD - 0.1f), new Vector3(tableSize.x + 0.4f, 1f, 0.2f));
+        CreateScaffoldWall("Pagar_Kiri", mejaPivot.transform, new Vector3(-halfW - 0.1f, 0.6f, 0), new Vector3(0.2f, 1f, tableSize.y));
+        CreateScaffoldWall("Pagar_Kanan", mejaPivot.transform, new Vector3(halfW + 0.1f, 0.6f, 0), new Vector3(0.2f, 1f, tableSize.y));
 
         // Zona Finish (wajib ada)
         GameObject zonaFinish = new GameObject("Zona_Finish");
         zonaFinish.transform.SetParent(mejaPivot.transform);
-        zonaFinish.transform.localPosition = new Vector3(-11, 0.5f, 0);
+        zonaFinish.transform.localPosition = new Vector3(-halfW + 1f, 0.5f, 0);
         BoxCollider finishCol = zonaFinish.AddComponent<BoxCollider>();
         finishCol.isTrigger = true;
-        finishCol.size = new Vector3(2f, 1f, 10f);
+        finishCol.size = new Vector3(2f, 1f, tableSize.y - 2f);
         zonaFinish.AddComponent<FinishZone>();
 
         // Zona Jatuh (wajib ada)
@@ -422,15 +449,55 @@ public class SceneBuilderLevel
         RemoveAllColliders(instance);
     }
 
-    static void CreateHoleTrigger(string name, Transform parent, Vector3 localPos, float radius)
+    static void CreateScaffoldWall(string name, Transform parent, Vector3 localPos, Vector3 scale)
+    {
+        GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.name = name;
+        wall.transform.SetParent(parent);
+        wall.transform.localPosition = localPos;
+        wall.transform.localScale = scale;
+        wall.AddComponent<TableWall>();
+    }
+
+    static void CreateTableHole(string name, Transform parent, Vector2 planePos, float radius)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent);
-        go.transform.localPosition = localPos;
-        SphereCollider sc = go.AddComponent<SphereCollider>();
-        sc.isTrigger = true;
-        sc.radius = radius;
-        go.AddComponent<FallZone>();
+        go.transform.localPosition = new Vector3(planePos.x, 0f, planePos.y);
+        go.AddComponent<TableHole>().radius = radius;
+    }
+
+    // Permukaan diukur dari bounds papan (area) dan papan+taplak (tinggi). Periksa gizmo hijau di Scene view.
+    static void SetupTableSurface(GameObject pivot, Renderer[] boardRenderers, Renderer[] clothRenderers)
+    {
+        var surface = pivot.AddComponent<TableSurface>();
+
+        bool hasAll = false, hasBoard = false;
+        Bounds all = default, board = default;
+
+        if (boardRenderers != null)
+            foreach (var r in boardRenderers)
+            {
+                if (!hasBoard) { board = r.bounds; hasBoard = true; } else board.Encapsulate(r.bounds);
+                if (!hasAll) { all = r.bounds; hasAll = true; } else all.Encapsulate(r.bounds);
+            }
+        if (clothRenderers != null)
+            foreach (var r in clothRenderers)
+            {
+                if (!hasAll) { all = r.bounds; hasAll = true; } else all.Encapsulate(r.bounds);
+            }
+
+        if (!hasAll)
+        {
+            Debug.LogWarning("Papan/taplak tidak ditemukan, TableSurface memakai nilai default. Atur manual di Inspector.");
+            return;
+        }
+
+        Bounds rect = hasBoard ? board : all;
+        Vector3 origin = pivot.transform.position;
+        surface.surfaceHeight = all.max.y - origin.y;
+        surface.center = new Vector2(rect.center.x - origin.x, rect.center.z - origin.z);
+        surface.size = new Vector2(rect.size.x, rect.size.z);
     }
 
     static void AddMeshCollidersRecursive(GameObject root, PhysicMaterial mat)
@@ -455,6 +522,7 @@ public class SceneBuilderLevel
                 continue;
             BoxCollider bc = r.gameObject.AddComponent<BoxCollider>();
             if (mat != null) bc.sharedMaterial = mat;
+            r.gameObject.AddComponent<TableWall>();
         }
     }
 

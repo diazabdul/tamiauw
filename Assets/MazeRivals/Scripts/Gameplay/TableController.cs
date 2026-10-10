@@ -30,6 +30,7 @@ public class TableController : MonoBehaviour
     {
         _rb = GetComponent<Rigidbody>();
         _rb.isKinematic = true;
+        _rb.interpolation = RigidbodyInterpolation.Interpolate;
     }
 
     void Update()

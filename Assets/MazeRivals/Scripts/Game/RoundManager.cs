@@ -14,7 +14,9 @@ public class RoundManager : MonoBehaviour
     [SerializeField] Material ballMatPlayerB;
 
     TableController _tableController;
-    Vector3 _ballStartPos;
+    Plane2DWorld _planeWorld;
+    Vector2 _ballStartPlane;
+    float _roundDuration;
     int _currentRound;
     float _timer;
     GameState _state = GameState.Idle;
@@ -27,11 +29,12 @@ public class RoundManager : MonoBehaviour
     FinishZone _finishZone;
     FallZone[] _fallZones;
 
-    public void SetBallStartPosition(Vector3 pos) => _ballStartPos = pos;
+    public void SetBallStartPosition(Vector3 pos) => _ballStartPlane = new Vector2(pos.x, pos.z);
 
     public void OnLevelLoaded(LevelData level)
     {
-        _ballStartPos = level.ballSpawnPosition;
+        _ballStartPlane = new Vector2(level.ballSpawnPosition.x, level.ballSpawnPosition.z);
+        _roundDuration = level.roundDuration > 0f ? level.roundDuration : config.roundDuration;
 
         _tableController = FindObjectOfType<TableController>();
         if (_tableController == null)
@@ -40,16 +43,23 @@ public class RoundManager : MonoBehaviour
             return;
         }
 
-        _tableController.SetLevel(level);
+        TableSurface surface = FindObjectOfType<TableSurface>();
+        if (surface == null)
+        {
+            Debug.LogError("TableSurface tidak ditemukan di level scene! Jalankan Build All Scenes, atau tambahkan TableSurface ke MejaPivot.");
+            return;
+        }
 
-        // Wire ball table reference
-        ballController.SetTableTransform(_tableController.transform);
+        _tableController.SetLevel(level);
 
         // Bind zones
         BindZones();
 
-        // Show ball and start
+        // Show ball, lalu hubungkan ke dunia 2D level ini
         ballController.gameObject.SetActive(true);
+        _planeWorld = Plane2DWorld.Create(surface, config, ballController.Radius);
+        ballController.BindLevel(surface, _planeWorld, _finishZone);
+
         if (gameUI != null) gameUI.gameObject.SetActive(true);
 
         scoreManager.Reset();
@@ -86,7 +96,13 @@ public class RoundManager : MonoBehaviour
         Time.timeScale = 1f;
 
         if (ballController != null)
+        {
+            ballController.Unbind();
             ballController.gameObject.SetActive(false);
+        }
+        if (_planeWorld != null)
+            Destroy(_planeWorld.gameObject);
+        _planeWorld = null;
         if (gameUI != null)
         {
             gameUI.HideAll();
@@ -127,7 +143,7 @@ public class RoundManager : MonoBehaviour
     {
         _currentRound++;
         _state = GameState.Playing;
-        _timer = config.roundDuration;
+        _timer = _roundDuration;
         _livesRemaining = config.ballLives;
         _isRespawning = false;
         _respawnTimer = 0f;
@@ -222,7 +238,7 @@ public class RoundManager : MonoBehaviour
         if (particleEffects != null)
             particleEffects.PlayFinishEffect(ballController.transform.position);
 
-        float elapsed = config.roundDuration - _timer;
+        float elapsed = _roundDuration - _timer;
         bool ballIsPlayerA = !_playerAIsTable;
         scoreManager.AddWin(ballIsPlayerA);
         scoreManager.RecordFinishTime(ballIsPlayerA, elapsed);
@@ -258,10 +274,7 @@ public class RoundManager : MonoBehaviour
         {
             Debug.Log("Miauw jatuh! Sisa nyawa: " + _livesRemaining);
             ballController.Inject(null);
-            Rigidbody rb = ballController.GetComponent<Rigidbody>();
-            rb.velocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-            ballController.transform.position = _ballStartPos + Vector3.up * 2f;
+            ballController.PlaceAtRest(_ballStartPlane);
 
             _isRespawning = true;
             _respawnTimer = config.respawnDelay;
@@ -304,10 +317,7 @@ public class RoundManager : MonoBehaviour
 
     void ResetBall()
     {
-        Rigidbody rb = ballController.GetComponent<Rigidbody>();
-        rb.velocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
-        ballController.transform.position = _ballStartPos;
+        ballController.ResetTo(_ballStartPlane);
     }
 
     void ResetTable()
@@ -329,9 +339,7 @@ public class RoundManager : MonoBehaviour
             Time.timeScale = 0f;
             if (_tableController != null) _tableController.Inject(null);
             ballController.Inject(null);
-            Rigidbody rb = ballController.GetComponent<Rigidbody>();
-            rb.velocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
+            ballController.Freeze();
         }
         else
         {

@@ -5,15 +5,24 @@ public class GameConfig : ScriptableObject
 {
     [Header("Table")]
     public float maxTiltAngle = 12f;
-    public float tiltSpeed = 3f;
 
     [Header("Ball")]
     public float ballPushForce = 2f;
     public float ballMaxSpeed = 8f;
     public float boostForce = 10f;
     public float boostCooldown = 5f;
-    [Tooltip("Gaya tekan bola ke permukaan meja (m/s²). Cegah bola lompat/memantul.")]
-    public float surfaceGravity = 30f;
+
+    [Header("Ball - Fisika Bidang Meja (2D)")]
+    [Tooltip("Pengali gravitasi yang sejajar bidang meja. Makin besar, bola makin cepat meluncur saat meja miring.")]
+    public float planeGravityScale = 1f;
+    [Tooltip("Hambatan gerak bola (drag).")]
+    public float ballLinearDrag = 0.3f;
+    [Tooltip("Pantulan bola saat menabrak pagar (0 = tidak memantul).")]
+    [Range(0f, 1f)] public float wallBounciness = 0.4f;
+    [Tooltip("Bola jatuh ke lubang saat pusatnya lebih dekat dari (radius lubang - nilai ini).")]
+    public float holeFallMargin = 0.1f;
+    [Tooltip("Seberapa cepat batas kecepatan kembali ke ballMaxSpeed setelah boost pad/bumper (m/s per detik).")]
+    public float overSpeedDecay = 6f;
 
     [Header("Trap")]
     public float trapDuration = 2f;

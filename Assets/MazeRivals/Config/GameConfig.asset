@@ -13,12 +13,15 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: 
   maxTiltAngle: 12
-  tiltSpeed: 3
-  ballPushForce: 5
+  ballPushForce: 3
   ballMaxSpeed: 8
   boostForce: 10
   boostCooldown: 5
-  surfaceGravity: 30
+  planeGravityScale: 1
+  ballLinearDrag: 0.3
+  wallBounciness: 0.4
+  holeFallMargin: 0.1
+  overSpeedDecay: 6
   trapDuration: 2
   trapCooldown: 8
   roundDuration: 75
