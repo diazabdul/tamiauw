@@ -29,6 +29,49 @@ public class RoundManager : MonoBehaviour
     FinishZone _finishZone;
     FallZone[] _fallZones;
 
+    float _baseFixedDeltaTime;
+    float _calloutTimer;
+
+    void Awake()
+    {
+        _baseFixedDeltaTime = Time.fixedDeltaTime;
+    }
+
+    void OnEnable() => TableEvents.PunishmentStarted += OnPunishmentStarted;
+
+    void OnDisable()
+    {
+        TableEvents.PunishmentStarted -= OnPunishmentStarted;
+        if (_calloutTimer > 0f) SetTimeScale(1f);
+        _calloutTimer = 0f;
+    }
+
+    // Slow motion singkat agar pemain sadar hukuman meja aktif.
+    void OnPunishmentStarted(TablePunishment type, float duration)
+    {
+        TablePunishmentSettings settings = config.punishment;
+        if (_state != GameState.Playing || settings == null || settings.calloutDuration <= 0f) return;
+
+        _calloutTimer = settings.calloutDuration;
+        SetTimeScale(settings.calloutTimeScale);
+    }
+
+    void UpdateCallout()
+    {
+        if (_calloutTimer <= 0f) return;
+
+        _calloutTimer -= Time.unscaledDeltaTime;
+        if (_calloutTimer <= 0f && _state == GameState.Playing)
+            SetTimeScale(1f);
+    }
+
+    // fixedDeltaTime ikut diskalakan supaya fisika tetap halus saat slow motion.
+    void SetTimeScale(float scale)
+    {
+        Time.timeScale = scale;
+        Time.fixedDeltaTime = scale > 0f ? _baseFixedDeltaTime * scale : _baseFixedDeltaTime;
+    }
+
     public void SetBallStartPosition(Vector3 pos) => _ballStartPlane = new Vector2(pos.x, pos.z);
 
     public void OnLevelLoaded(LevelData level)
@@ -93,7 +136,8 @@ public class RoundManager : MonoBehaviour
     public void OnLevelUnloading()
     {
         _state = GameState.Idle;
-        Time.timeScale = 1f;
+        _calloutTimer = 0f;
+        SetTimeScale(1f);
 
         if (ballController != null)
         {
@@ -179,6 +223,8 @@ public class RoundManager : MonoBehaviour
 
     void Update()
     {
+        UpdateCallout();
+
         switch (_state)
         {
             case GameState.Idle:
@@ -323,7 +369,7 @@ public class RoundManager : MonoBehaviour
 
     void ResetTable()
     {
-        _tableController.GetComponent<Rigidbody>().MoveRotation(Quaternion.identity);
+        _tableController.ResetTilt();
     }
 
     void WireInput()
@@ -335,16 +381,17 @@ public class RoundManager : MonoBehaviour
 
     void SetGameFrozen(bool frozen)
     {
+        _calloutTimer = 0f;
         if (frozen)
         {
-            Time.timeScale = 0f;
+            SetTimeScale(0f);
             if (_tableController != null) _tableController.Inject(null);
             ballController.Inject(null);
             ballController.Freeze();
         }
         else
         {
-            Time.timeScale = 1f;
+            SetTimeScale(1f);
         }
     }
 }

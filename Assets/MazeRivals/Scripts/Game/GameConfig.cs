@@ -6,6 +6,9 @@ public class GameConfig : ScriptableObject
     [Header("Table")]
     public float maxTiltAngle = 12f;
 
+    [Tooltip("Pengaturan hukuman meja (kunci/reverse). Kosong = hukuman nonaktif.")]
+    public TablePunishmentSettings punishment;
+
     [Header("Table - Deteksi Tahan Arah")]
     [Tooltip("Persentase dari kemiringan maksimal (0-1). Kalau SALAH SATU sumbu (pitch atau roll) mencapai nilai ini, meter naik.")]
     [Range(0.1f, 1f)] public float tiltHoldThreshold = 0.7f;

@@ -19,6 +19,7 @@ public class BallController : MonoBehaviour
     TableSurface _table;
     Plane2DWorld _world;
     FinishZone _finish;
+    TableController _tableCtrl;
     BallState _state = BallState.Unbound;
     Vector2 _restPos;
     Vector2 _lastPlanePos;
@@ -57,6 +58,7 @@ public class BallController : MonoBehaviour
         _table = table;
         _world = world;
         _finish = finish;
+        _tableCtrl = table.GetComponent<TableController>();
         _state = BallState.Resting;
         _restPos = table.center;
         _lastPlanePos = _restPos;
@@ -171,7 +173,9 @@ public class BallController : MonoBehaviour
 
         Rigidbody2D body = _world.Body;
 
-        Vector3 gLocal = Quaternion.Inverse(_table.transform.rotation) * Physics.gravity;
+        // Rotasi logis (tanpa getaran visual) supaya getar meja tidak memengaruhi gerak bola.
+        Quaternion tableRot = _tableCtrl != null ? _tableCtrl.LogicalRotation : _table.transform.rotation;
+        Vector3 gLocal = Quaternion.Inverse(tableRot) * Physics.gravity;
         body.AddForce(new Vector2(gLocal.x, gLocal.z) * (config.planeGravityScale * body.mass));
 
         ApplyZones(body);

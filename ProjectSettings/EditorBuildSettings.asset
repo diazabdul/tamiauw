@@ -32,4 +32,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Sandbox_Obstacle.unity
     guid: e9fabe5800b81df4b931d13a31637dff
+  - enabled: 1
+    path: Assets/Scenes/Testing Feel.unity
+    guid: c4231255faf705e49a96dcf800054240
   m_configObjects: {}

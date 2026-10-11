@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: 
   maxTiltAngle: 12
+  punishment: {fileID: 11400000, guid: bd02369ed7f580947a0986e392edbcb9, type: 2}
   tiltHoldThreshold: 0.7
   tiltMaxHoldTime: 2
   tiltRecoverTime: 3

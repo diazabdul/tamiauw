@@ -47,6 +47,7 @@ public class SceneBuilderBootstrapper
 
         // --- GameConfig ---
         GameConfig config = GetOrCreateConfig();
+        EnsurePunishmentSettings(config);
 
         // --- Physic Materials ---
         PhysicMaterial pmBola = GetOrCreatePhysMat(PhysMatDir + "/PM_Bola.physicMaterial",
@@ -201,6 +202,7 @@ public class SceneBuilderBootstrapper
 
         // --- Game UI ---
         GameUI gameUI = InstantiateGameUI(persistRoot.transform);
+        InstantiateGameFeedbacks(persistRoot.transform);
         gameUI.gameObject.SetActive(false);
 
         // --- RoundManager ---
@@ -375,7 +377,59 @@ public class SceneBuilderBootstrapper
     // GAME UI
     // ================================================================
 
-    const string GameUIPrefabPath = "Assets/MazeRivals/Prefabs/GameUI_Canvas.prefab";
+    const string PunishmentSettingsPath = "Assets/MazeRivals/Config/TablePunishmentSettings.asset";
+    public const string GameFeedbacksPrefabPath = "Assets/MazeRivals/Prefabs/GameFeedbacks.prefab";
+
+    // Asset dibuat sekali; nilai yang sudah kamu tuning tidak pernah ditimpa.
+    static void EnsurePunishmentSettings(GameConfig config)
+    {
+        var settings = AssetDatabase.LoadAssetAtPath<TablePunishmentSettings>(PunishmentSettingsPath);
+        if (settings == null)
+        {
+            settings = ScriptableObject.CreateInstance<TablePunishmentSettings>();
+            AssetDatabase.CreateAsset(settings, PunishmentSettingsPath);
+        }
+        if (config.punishment == null)
+        {
+            config.punishment = settings;
+            EditorUtility.SetDirty(config);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    // Prefab efek (MMF_Player, pendengar event, proxy getar meja) dibuat SEKALI. Edit prefab ini langsung;
+    // builder tidak pernah menimpanya, sama seperti prefab HUD.
+    static void InstantiateGameFeedbacks(Transform parent)
+    {
+        GameObject prefab = EnsureGameFeedbacksPrefab();
+        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        instance.transform.SetParent(parent, false);
+    }
+
+    public static GameObject EnsureGameFeedbacksPrefab()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GameFeedbacksPrefabPath);
+        if (prefab == null)
+        {
+            EnsureDir("Assets/MazeRivals/Prefabs");
+            GameObject root = new GameObject("GameFeedbacks");
+
+            GameObject table = new GameObject("TableFeedbacks");
+            table.transform.SetParent(root.transform, false);
+            table.AddComponent<TableEventListener>();
+
+            GameObject shake = new GameObject("TableShakeSource");
+            shake.transform.SetParent(table.transform, false);
+            shake.AddComponent<TableShakeSource>();
+
+            prefab = PrefabUtility.SaveAsPrefabAsset(root, GameFeedbacksPrefabPath);
+            Object.DestroyImmediate(root);
+            Debug.Log("Prefab efek dibuat di " + GameFeedbacksPrefabPath + ". Tambahkan MMF_Player di sini dan hubungkan ke TableEventListener.");
+        }
+        return prefab;
+    }
+
+    public const string GameUIPrefabPath = "Assets/MazeRivals/Prefabs/GameUI_Canvas.prefab";
 
     // Prefab HUD dibuat SEKALI dengan layout default. Setelah ada, builder tidak pernah menimpanya,
     // jadi HUD diedit langsung di prefab (bukan di instance Bootstrapper, yang dibuat ulang tiap build).
