@@ -125,8 +125,8 @@ public class RoundManager : MonoBehaviour
         _state = GameState.SwapScreen;
         SetGameFrozen(true);
 
-        string playerARole = _playerAIsTable ? "Tamy (MEJA)" : "Miauw (BOLA)";
-        string playerBRole = _playerAIsTable ? "Miauw (BOLA)" : "Tamy (MEJA)";
+        string playerARole = _playerAIsTable ? "Miauw (MEJA)" : "Tamy (BOLA)";
+        string playerBRole = _playerAIsTable ? "Tamy (BOLA)" : "Miauw (MEJA)";
 
         string msg;
         if (_currentRound == 0)
@@ -194,6 +194,7 @@ public class RoundManager : MonoBehaviour
                 gameUI.UpdateTimer(_timer);
                 gameUI.UpdateTrapCooldown(_tableController.TrapCooldownRemaining);
                 gameUI.UpdateBoostCooldown(ballController.BoostCooldownRemaining);
+                gameUI.UpdateTiltMeter(_tableController.TiltHoldValue);
 
                 if (_isRespawning)
                 {
@@ -244,7 +245,7 @@ public class RoundManager : MonoBehaviour
         scoreManager.RecordFinishTime(ballIsPlayerA, elapsed);
 
         string winner = ballIsPlayerA ? "Pemain A" : "Pemain B";
-        Debug.Log("MIAUW FINISH! " + winner + " (Miauw) menang ronde " + _currentRound
+        Debug.Log("TAMY FINISH! " + winner + " (Tamy) menang ronde " + _currentRound
             + " dalam " + elapsed.ToString("F1") + " detik");
 
         EndRound();
@@ -266,13 +267,13 @@ public class RoundManager : MonoBehaviour
             scoreManager.AddWin(tableIsPlayerA);
 
             string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
-            Debug.Log("NYAWA HABIS! " + winner + " (Tamy) menang ronde " + _currentRound);
+            Debug.Log("NYAWA HABIS! " + winner + " (Miauw) menang ronde " + _currentRound);
 
             EndRound();
         }
         else
         {
-            Debug.Log("Miauw jatuh! Sisa nyawa: " + _livesRemaining);
+            Debug.Log("Tamy jatuh! Sisa nyawa: " + _livesRemaining);
             ballController.Inject(null);
             ballController.PlaceAtRest(_ballStartPlane);
 
@@ -287,7 +288,7 @@ public class RoundManager : MonoBehaviour
         scoreManager.AddWin(tableIsPlayerA);
 
         string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
-        Debug.Log("WAKTU HABIS! " + winner + " (Tamy) menang ronde " + _currentRound);
+        Debug.Log("WAKTU HABIS! " + winner + " (Miauw) menang ronde " + _currentRound);
 
         EndRound();
     }

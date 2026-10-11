@@ -18,5 +18,6 @@ MonoBehaviour:
     guid: 2e66d0c9c9485004f90eebc4a7c0598a
   ballSpawnPosition: {x: 10.62, y: 6.5, z: 0}
   description: 
+  roundDuration: 0
   maxPitch: 12.9
   maxRoll: 7.5

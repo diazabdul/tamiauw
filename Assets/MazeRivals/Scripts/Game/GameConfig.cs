@@ -6,6 +6,14 @@ public class GameConfig : ScriptableObject
     [Header("Table")]
     public float maxTiltAngle = 12f;
 
+    [Header("Table - Deteksi Tahan Arah")]
+    [Tooltip("Persentase dari kemiringan maksimal (0-1). Kalau SALAH SATU sumbu (pitch atau roll) mencapai nilai ini, meter naik.")]
+    [Range(0.1f, 1f)] public float tiltHoldThreshold = 0.7f;
+    [Tooltip("Detik menahan di atas ambang sampai meter penuh (0 -> 1).")]
+    [Min(0.1f)] public float tiltMaxHoldTime = 3f;
+    [Tooltip("Detik sampai meter kosong lagi saat meja tidak di atas ambang (1 -> 0).")]
+    [Min(0.1f)] public float tiltRecoverTime = 2f;
+
     [Header("Ball")]
     public float ballPushForce = 2f;
     public float ballMaxSpeed = 8f;

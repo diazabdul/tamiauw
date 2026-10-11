@@ -2,16 +2,29 @@ using UnityEngine;
 
 public class ControllerDebugUI : MonoBehaviour
 {
+    const string PrefKey = "MazeRivals.ControllerDebugUI.Show";
+
     [SerializeField] SerialControllerManager serialManager;
     [SerializeField] ArduinoPlayerInput arduinoA;
     [SerializeField] ArduinoPlayerInput arduinoB;
+    [Tooltip("Tampilkan panel saat pertama kali dijalankan. Setelah itu pilihan terakhir (tombol toggle) diingat.")]
+    [SerializeField] bool showOnStart = true;
+    [SerializeField] KeyCode toggleKey = KeyCode.F1;
 
-    bool _show = true;
+    bool _show;
+
+    void Start()
+    {
+        _show = PlayerPrefs.GetInt(PrefKey, showOnStart ? 1 : 0) == 1;
+    }
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.F1))
+        if (Input.GetKeyDown(toggleKey))
+        {
             _show = !_show;
+            PlayerPrefs.SetInt(PrefKey, _show ? 1 : 0);
+        }
     }
 
     void OnGUI()
@@ -21,12 +34,14 @@ public class ControllerDebugUI : MonoBehaviour
         float w = 320;
         float h = 160;
         float margin = 10;
+        float y = Screen.height - h - margin;
 
-        DrawControllerBox(1, new Rect(margin, margin, w, h));
-        DrawControllerBox(2, new Rect(margin, margin + h + margin, w, h));
+        DrawControllerBox(1, new Rect(margin, y, w, h));
+        DrawControllerBox(2, new Rect(Screen.width - w - margin, y, w, h));
 
-        GUI.Label(new Rect(margin, margin + (h + margin) * 2, w, 20),
-            "Tekan F1 untuk sembunyikan/tampilkan");
+        var hint = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+        GUI.Label(new Rect(Screen.width * 0.5f - 150, Screen.height - 26, 300, 20),
+            "Tekan " + toggleKey + " untuk sembunyikan panel", hint);
     }
 
     void DrawControllerBox(int playerId, Rect rect)

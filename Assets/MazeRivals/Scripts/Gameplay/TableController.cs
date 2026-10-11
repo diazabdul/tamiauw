@@ -10,8 +10,11 @@ public class TableController : MonoBehaviour
     ITableInput _input;
     LevelData _level;
     float _trapCooldownTimer;
+    readonly TiltHoldDetector _holdDetector = new TiltHoldDetector();
 
     public float TrapCooldownRemaining => _trapCooldownTimer;
+    public float TiltHoldValue => _holdDetector.Value;
+    public bool IsHoldingTilt => _holdDetector.IsHolding;
 
     public void Inject(ITableInput input) => _input = input;
     public void SetLevel(LevelData level) => _level = level;
@@ -19,6 +22,7 @@ public class TableController : MonoBehaviour
     public void ResetSkill()
     {
         _trapCooldownTimer = 0f;
+        _holdDetector.Reset();
         if (trapGates != null)
         {
             foreach (var gate in trapGates)
@@ -38,6 +42,7 @@ public class TableController : MonoBehaviour
         if (_input == null) return;
 
         _trapCooldownTimer = Mathf.Max(0f, _trapCooldownTimer - Time.deltaTime);
+        _holdDetector.Tick(_input.Tilt, Time.deltaTime, config);
 
         if (_input.SkillPressedThisFrame && _trapCooldownTimer <= 0f && trapGates != null && trapGates.Length > 0)
         {

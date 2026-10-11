@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using Eflatun.SceneReference;
+using TMPro;
 using System.IO;
 using System.Collections.Generic;
 
@@ -31,6 +32,12 @@ public class SceneBuilderBootstrapper
     }
 
     static void BuildBootstrapperScene()
+    {
+        if (!EnsureGameUIPrefabReady()) return;
+        BuildBootstrapperSceneInternal();
+    }
+
+    static void BuildBootstrapperSceneInternal()
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -193,7 +200,7 @@ public class SceneBuilderBootstrapper
         var particleFx = particleGO.AddComponent<ParticleEffects>();
 
         // --- Game UI ---
-        GameUI gameUI = BuildGameUI(persistRoot.transform);
+        GameUI gameUI = InstantiateGameUI(persistRoot.transform);
         gameUI.gameObject.SetActive(false);
 
         // --- RoundManager ---
@@ -368,10 +375,68 @@ public class SceneBuilderBootstrapper
     // GAME UI
     // ================================================================
 
-    static GameUI BuildGameUI(Transform persistRoot)
+    const string GameUIPrefabPath = "Assets/MazeRivals/Prefabs/GameUI_Canvas.prefab";
+
+    // Prefab HUD dibuat SEKALI dengan layout default. Setelah ada, builder tidak pernah menimpanya,
+    // jadi HUD diedit langsung di prefab (bukan di instance Bootstrapper, yang dibuat ulang tiap build).
+    static bool EnsureGameUIPrefabReady()
+    {
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(GameUIPrefabPath);
+        if (existing != null)
+        {
+            if (existing.GetComponentInChildren<GameUI>(true) != null) return true;
+            EditorUtility.DisplayDialog("Prefab HUD tidak valid",
+                "Prefab " + GameUIPrefabPath + " tidak punya komponen GameUI.", "OK");
+            return false;
+        }
+
+        if (TMP_Settings.defaultFontAsset == null)
+        {
+            EditorUtility.DisplayDialog("TextMeshPro belum siap",
+                "Impor dulu lewat Window > TextMeshPro > Import TMP Essential Resources, lalu jalankan build lagi.", "OK");
+            return false;
+        }
+
+        EnsureDir("Assets/MazeRivals/Prefabs");
+        GameUI built = BuildDefaultGameUI();
+        PrefabUtility.SaveAsPrefabAsset(built.gameObject, GameUIPrefabPath);
+        Object.DestroyImmediate(built.gameObject);
+        Debug.Log("Prefab HUD default dibuat di " + GameUIPrefabPath + ". Edit prefab ini sesukamu; builder tidak akan menimpanya.");
+        return true;
+    }
+
+    static GameUI InstantiateGameUI(Transform parent)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GameUIPrefabPath);
+        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        instance.transform.SetParent(parent, false);
+        return instance.GetComponentInChildren<GameUI>(true);
+    }
+
+    static TextMeshProUGUI CreateTMPText(string name, Transform parent,
+        Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
+        Vector2 size, Vector2 anchoredPos, int fontSize, TextAlignmentOptions alignment)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        RectTransform rt = go.AddComponent<RectTransform>();
+        rt.anchorMin = anchorMin;
+        rt.anchorMax = anchorMax;
+        rt.pivot = pivot;
+        rt.sizeDelta = size;
+        rt.anchoredPosition = anchoredPos;
+
+        TextMeshProUGUI text = go.AddComponent<TextMeshProUGUI>();
+        text.fontSize = fontSize;
+        text.alignment = alignment;
+        text.color = Color.white;
+        text.enableWordWrapping = false;
+        return text;
+    }
+
+    static GameUI BuildDefaultGameUI()
     {
         GameObject canvasGO = new GameObject("GameUI_Canvas");
-        canvasGO.transform.SetParent(persistRoot);
         Canvas canvas = canvasGO.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvasGO.AddComponent<CanvasScaler>();
@@ -381,32 +446,32 @@ public class SceneBuilderBootstrapper
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
 
-        Text roundText = CreateUIText("RoundText", canvasGO.transform,
+        TextMeshProUGUI roundText = CreateTMPText("RoundText", canvasGO.transform,
             new Vector2(0, 1), new Vector2(0, 1), new Vector2(0.5f, 1),
-            new Vector2(200, 40), new Vector2(110, -25), 22, TextAnchor.MiddleLeft);
+            new Vector2(200, 40), new Vector2(110, -25), 22, TextAlignmentOptions.Left);
         roundText.text = "Ronde 1/4";
 
-        Text timerText = CreateUIText("TimerText", canvasGO.transform,
+        TextMeshProUGUI timerText = CreateTMPText("TimerText", canvasGO.transform,
             new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-            new Vector2(120, 50), new Vector2(0, -30), 36, TextAnchor.MiddleCenter);
+            new Vector2(120, 50), new Vector2(0, -30), 36, TextAlignmentOptions.Center);
         timerText.text = "60";
 
-        Text scoreText = CreateUIText("ScoreText", canvasGO.transform,
+        TextMeshProUGUI scoreText = CreateTMPText("ScoreText", canvasGO.transform,
             new Vector2(1, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
-            new Vector2(300, 40), new Vector2(-160, -25), 22, TextAnchor.MiddleRight);
+            new Vector2(300, 40), new Vector2(-160, -25), 22, TextAlignmentOptions.Right);
         scoreText.text = "Pemain A: 0  |  Pemain B: 0";
 
-        Text livesText = CreateUIText("LivesText", canvasGO.transform,
+        TextMeshProUGUI livesText = CreateTMPText("LivesText", canvasGO.transform,
             new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-            new Vector2(250, 30), new Vector2(0, -70), 20, TextAnchor.MiddleCenter);
+            new Vector2(250, 30), new Vector2(0, -70), 20, TextAlignmentOptions.Center);
         livesText.text = "Nyawa Miauw: 3";
 
         GameObject playerAPanel = CreateSidePanel("PlayerAPanel", canvasGO.transform,
             new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f),
             new Vector2(200, 100), new Vector2(10, 0), new Color(1, 0.5f, 0.1f, 0.3f));
-        Text playerAText = CreateUIText("PlayerAText", playerAPanel.transform,
+        TextMeshProUGUI playerAText = CreateTMPText("PlayerAText", playerAPanel.transform,
             Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-            Vector2.zero, Vector2.zero, 16, TextAnchor.MiddleCenter);
+            Vector2.zero, Vector2.zero, 16, TextAlignmentOptions.Center);
         playerAText.text = "PEMAIN A";
         var aRT = playerAText.GetComponent<RectTransform>();
         aRT.offsetMin = new Vector2(8, 5);
@@ -415,35 +480,35 @@ public class SceneBuilderBootstrapper
         GameObject playerBPanel = CreateSidePanel("PlayerBPanel", canvasGO.transform,
             new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f),
             new Vector2(200, 100), new Vector2(-10, 0), new Color(0.2f, 0.5f, 1, 0.3f));
-        Text playerBText = CreateUIText("PlayerBText", playerBPanel.transform,
+        TextMeshProUGUI playerBText = CreateTMPText("PlayerBText", playerBPanel.transform,
             Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-            Vector2.zero, Vector2.zero, 16, TextAnchor.MiddleCenter);
+            Vector2.zero, Vector2.zero, 16, TextAlignmentOptions.Center);
         playerBText.text = "PEMAIN B";
         var bRT = playerBText.GetComponent<RectTransform>();
         bRT.offsetMin = new Vector2(8, 5);
         bRT.offsetMax = new Vector2(-8, -5);
 
-        Text trapCooldownText = CreateUIText("TrapCooldownText", canvasGO.transform,
+        TextMeshProUGUI trapCooldownText = CreateTMPText("TrapCooldownText", canvasGO.transform,
             new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0),
-            new Vector2(200, 40), new Vector2(110, 30), 20, TextAnchor.MiddleLeft);
+            new Vector2(200, 40), new Vector2(110, 30), 20, TextAlignmentOptions.Left);
         trapCooldownText.text = "TRAP: Siap";
         trapCooldownText.color = Color.green;
 
-        Text boostCooldownText = CreateUIText("BoostCooldownText", canvasGO.transform,
+        TextMeshProUGUI boostCooldownText = CreateTMPText("BoostCooldownText", canvasGO.transform,
             new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0),
-            new Vector2(200, 40), new Vector2(-110, 30), 20, TextAnchor.MiddleRight);
+            new Vector2(200, 40), new Vector2(-110, 30), 20, TextAlignmentOptions.Right);
         boostCooldownText.text = "BOOST: Siap";
         boostCooldownText.color = Color.green;
 
         GameObject swapPanel = CreateFullPanel("SwapPanel", canvasGO.transform, new Color(0, 0, 0, 0.85f));
-        Text swapText = CreateUIText("SwapText", swapPanel.transform,
+        TextMeshProUGUI swapText = CreateTMPText("SwapText", swapPanel.transform,
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(700, 300), Vector2.zero, 32, TextAnchor.MiddleCenter);
+            new Vector2(700, 300), Vector2.zero, 32, TextAlignmentOptions.Center);
 
         GameObject matchEndPanel = CreateFullPanel("MatchEndPanel", canvasGO.transform, new Color(0, 0, 0.1f, 0.9f));
-        Text matchEndText = CreateUIText("MatchEndText", matchEndPanel.transform,
+        TextMeshProUGUI matchEndText = CreateTMPText("MatchEndText", matchEndPanel.transform,
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(700, 400), Vector2.zero, 30, TextAnchor.MiddleCenter);
+            new Vector2(700, 400), Vector2.zero, 30, TextAlignmentOptions.Center);
 
         swapPanel.SetActive(false);
         matchEndPanel.SetActive(false);

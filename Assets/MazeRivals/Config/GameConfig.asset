@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: 
   maxTiltAngle: 12
+  tiltHoldThreshold: 0.7
+  tiltMaxHoldTime: 2
+  tiltRecoverTime: 3
   ballPushForce: 3
   ballMaxSpeed: 8
   boostForce: 10
