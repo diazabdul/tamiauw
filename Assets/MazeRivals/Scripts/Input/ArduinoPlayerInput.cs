@@ -1,7 +1,11 @@
 using UnityEngine;
 
-public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput
+public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuInput
 {
+    // Navigasi menu dengan joystick: langkah terpicu saat melewati Press, aktif lagi setelah kembali di bawah Release.
+    const float NavPress = 0.6f;
+    const float NavRelease = 0.3f;
+
     [SerializeField] SerialControllerManager serialManager;
     [SerializeField] GameConfig config;
     [SerializeField] int playerId = 1;
@@ -31,9 +35,23 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput
     bool _skillPrevious;
     bool _skillThisFrame;
 
+    // Menu
+    int _menuH;
+    int _menuV;
+    bool _navHeldX;
+    bool _navHeldY;
+    bool _swPrevious;
+    bool _backThisFrame;
+
     public Vector2 Tilt => _tilt;
     public Vector2 Move => _move.sqrMagnitude > 0.01f ? _move.normalized : Vector2.zero;
     public bool SkillPressedThisFrame => _skillThisFrame;
+
+    // IMenuInput — joystick untuk navigasi, tombol skill konfirmasi, tekan joystick (SW) kembali
+    public int HorizontalStep => _menuH;
+    public int VerticalStep => _menuV;
+    public bool ConfirmPressed => _skillThisFrame;
+    public bool BackPressed => _backThisFrame;
 
     public bool IsConnected => serialManager != null && serialManager.IsConnected(playerId);
 
@@ -62,6 +80,10 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput
         if (serialManager == null || config == null) return;
 
         ControllerData data = serialManager.GetData(playerId);
+        _menuH = 0;
+        _menuV = 0;
+        _backThisFrame = false;
+
         if (!data.connected)
         {
             _tilt = Vector2.zero;
@@ -150,6 +172,29 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput
         bool currentSkill = data.skill == 1;
         _skillThisFrame = currentSkill && !_skillPrevious;
         _skillPrevious = currentSkill;
+
+        // --- Menu ---
+        _menuH = NavStep(_move.x, ref _navHeldX);
+        _menuV = NavStep(_move.y, ref _navHeldY);
+
+        bool currentSw = data.sw == 1;
+        _backThisFrame = currentSw && !_swPrevious;
+        _swPrevious = currentSw;
+    }
+
+    static int NavStep(float axis, ref bool held)
+    {
+        if (held)
+        {
+            if (Mathf.Abs(axis) < NavRelease) held = false;
+            return 0;
+        }
+        if (Mathf.Abs(axis) >= NavPress)
+        {
+            held = true;
+            return axis > 0f ? 1 : -1;
+        }
+        return 0;
     }
 
     float NormalizeWithDeadzone(float angle, float fullAngle, float deadzone)

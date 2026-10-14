@@ -6,6 +6,14 @@ public class LevelData : ScriptableObject
 {
     public string levelName = "Level";
     public SceneReference scene;
+
+    [Tooltip("Level uji: tidak ditampilkan di Level Select, tapi tetap bisa dimainkan lewat Play Current Scene.")]
+    public bool hiddenInMenu;
+
+    // Hanya diisi saat runtime oleh Play Current Scene (level uji yang belum terdaftar). Tidak ikut tersimpan.
+    [System.NonSerialized] public string sceneNameOverride;
+
+    public string SceneName => !string.IsNullOrEmpty(sceneNameOverride) ? sceneNameOverride : scene.Name;
     public Vector3 ballSpawnPosition = new Vector3(10.62f, 6.5f, 0);
     [TextArea] public string description;
 

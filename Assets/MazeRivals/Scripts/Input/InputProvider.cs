@@ -2,6 +2,9 @@ using UnityEngine;
 
 public enum InputMode { Keyboard, Arduino, Auto }
 
+// Perangkat yang sedang dipakai seorang pemain (untuk petunjuk kontrol di UI).
+public enum PlayerDevice { Keyboard, Controller }
+
 public class InputProvider : MonoBehaviour
 {
     [SerializeField] InputMode mode = InputMode.Auto;
@@ -10,7 +13,31 @@ public class InputProvider : MonoBehaviour
     [SerializeField] ArduinoPlayerInput playerAArduino;
     [SerializeField] ArduinoPlayerInput playerBArduino;
 
+    public static InputProvider Instance { get; private set; }
+
     bool _playerAIsTable = true;
+
+    void Awake() => Instance = this;
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    CompositeMenuInput _menuA;
+    CompositeMenuInput _menuB;
+    CompositeMenuInput _menuAny;
+
+    // Hanya tombol keyboard bersama (Enter/Space/Esc), tanpa input pemain.
+    public IMenuInput MenuShared { get; } = new SharedKeyboardMenuInput();
+
+    // Input menu per pemain: keyboard dan Arduino aktif bersamaan, mana pun yang dipakai.
+    public IMenuInput MenuA => _menuA ?? (_menuA = new CompositeMenuInput(playerAKeyboard, playerAArduino));
+    public IMenuInput MenuB => _menuB ?? (_menuB = new CompositeMenuInput(playerBKeyboard, playerBArduino));
+    public IMenuInput GetMenuInput(bool playerA) => playerA ? MenuA : MenuB;
+
+    // Input menu dari siapa saja, ditambah Enter/Space/Esc bersama.
+    public IMenuInput MenuAny => _menuAny ?? (_menuAny = new CompositeMenuInput(MenuA, MenuB, MenuShared));
 
     public ITableInput TableInput => _playerAIsTable
         ? (ITableInput)GetActiveInput(true)
@@ -19,6 +46,11 @@ public class InputProvider : MonoBehaviour
     public IBallInput BallInput => _playerAIsTable
         ? (IBallInput)GetActiveInput(false)
         : (IBallInput)GetActiveInput(true);
+
+    public PlayerDevice GetDevice(bool isPlayerA) =>
+        UseArduino(isPlayerA ? playerAArduino : playerBArduino) ? PlayerDevice.Controller : PlayerDevice.Keyboard;
+
+    public KeyboardPlayerInput GetKeyboard(bool isPlayerA) => isPlayerA ? playerAKeyboard : playerBKeyboard;
 
     public void SetRoles(bool playerAIsTable)
     {

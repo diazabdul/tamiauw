@@ -196,6 +196,9 @@ public class SceneBuilderBootstrapper
         scoreMgrGO.transform.SetParent(persistRoot.transform);
         var scoreMgr = scoreMgrGO.AddComponent<ScoreManager>();
 
+        // --- Audio ---
+        AudioBankBuilder.AddAudioManager(persistRoot.transform);
+
         GameObject particleGO = new GameObject("ParticleEffects");
         particleGO.transform.SetParent(persistRoot.transform);
         var particleFx = particleGO.AddComponent<ParticleEffects>();
@@ -224,6 +227,7 @@ public class SceneBuilderBootstrapper
         var loader = loaderGO.AddComponent<GameSceneLoader>();
         SetField(loader, "sceneConfig", sceneConfig);
         SetField(loader, "levelRegistry", registry);
+        SetField(loader, "catRoster", EnsureCatRoster());
         SetField(loader, "config", config);
 
         // Loading UI
@@ -248,6 +252,13 @@ public class SceneBuilderBootstrapper
         Debug.Log("Bootstrapper scene built at " + scenePath);
     }
 
+    [MenuItem("Tools/Maze Rivals/Rebuild Main Menu Scene", priority = 2)]
+    static void RebuildMainMenu()
+    {
+        BuildMainMenuScene();
+        SyncBuildSettings();
+    }
+
     static void BuildMainMenuScene()
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -268,68 +279,9 @@ public class SceneBuilderBootstrapper
         cam.transform.rotation = Quaternion.Euler(90, 0, 0);
         cam.AddComponent<AudioListener>();
 
-        // Menu Canvas
-        GameObject canvasGO = new GameObject("MenuCanvas");
-        Canvas canvas = canvasGO.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 10;
-        canvasGO.AddComponent<CanvasScaler>();
-        canvasGO.AddComponent<GraphicRaycaster>();
-
-        var scaler = canvasGO.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-
-        // Title
-        Text titleText = CreateUIText("Title", canvasGO.transform,
-            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-            new Vector2(600, 100), new Vector2(0, -80), 52, TextAnchor.MiddleCenter);
-        titleText.text = "TAMIAUW RIVALS";
-        titleText.color = new Color(1f, 0.85f, 0.3f);
-
-        Text subtitleText = CreateUIText("Subtitle", canvasGO.transform,
-            new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-            new Vector2(600, 40), new Vector2(0, -160), 20, TextAnchor.MiddleCenter);
-        subtitleText.text = "Pilih Level untuk Mulai";
-        subtitleText.color = new Color(0.8f, 0.8f, 0.8f);
-
-        // Level button container
-        GameObject container = new GameObject("LevelButtons");
-        container.transform.SetParent(canvasGO.transform, false);
-        RectTransform contRT = container.AddComponent<RectTransform>();
-        contRT.anchorMin = new Vector2(0.5f, 0.5f);
-        contRT.anchorMax = new Vector2(0.5f, 0.5f);
-        contRT.pivot = new Vector2(0.5f, 0.5f);
-        contRT.sizeDelta = new Vector2(400, 400);
-        contRT.anchoredPosition = new Vector2(0, -30);
-
-        var vlg = container.AddComponent<VerticalLayoutGroup>();
-        vlg.spacing = 15;
-        vlg.childAlignment = TextAnchor.UpperCenter;
-        vlg.childControlWidth = true;
-        vlg.childControlHeight = false;
-        vlg.childForceExpandWidth = true;
-        vlg.childForceExpandHeight = false;
-
-        // Button prefab (template)
-        GameObject btnPrefab = CreateButtonPrefab();
-
-        // MainMenuUI
-        var menuUI = canvasGO.AddComponent<MainMenuUI>();
-        SetField(menuUI, "titleText", titleText);
-        SetField(menuUI, "levelButtonContainer", container.transform);
-        SetField(menuUI, "levelButtonPrefab", btnPrefab);
-
-        // Background
-        GameObject bg = new GameObject("Background");
-        bg.transform.SetParent(canvasGO.transform, false);
-        bg.transform.SetAsFirstSibling();
-        RectTransform bgRT = bg.AddComponent<RectTransform>();
-        bgRT.anchorMin = Vector2.zero;
-        bgRT.anchorMax = Vector2.one;
-        bgRT.sizeDelta = Vector2.zero;
-        Image bgImg = bg.AddComponent<Image>();
-        bgImg.color = new Color(0.08f, 0.08f, 0.12f);
+        // Menu (Home, Cat Select, Level Select) dari prefab yang diedit manual.
+        GameObject menuPrefab = MainMenuPrefabBuilder.EnsurePrefab();
+        PrefabUtility.InstantiatePrefab(menuPrefab);
 
         // Save
         string sceneDir = "Assets/Scenes";
@@ -377,7 +329,72 @@ public class SceneBuilderBootstrapper
     // GAME UI
     // ================================================================
 
-    const string PunishmentSettingsPath = "Assets/MazeRivals/Config/TablePunishmentSettings.asset";
+    const string CatDir = "Assets/MazeRivals/Config/Cats";
+    const string CatRosterPath = "Assets/MazeRivals/Config/CatRoster.asset";
+    const string PortraitDir = "Assets/2D/tamiauw-ui-png-v1/1x/";
+
+    // id, nama, warna aksen (dari README tamiauw-ui-png-v1).
+    static readonly (string id, string name, string hex)[] DefaultCats =
+    {
+        ("jahe", "Jahe", "#FF8A1F"),
+        ("kopi", "Kopi", "#FF5A8A"),
+        ("susu", "Susu", "#2EC5E8"),
+        ("awan", "Awan", "#8BCB3A"),
+    };
+
+    // Data kucing dibuat sekali; nilai yang sudah kamu ubah tidak ditimpa. Potret yang masih kosong
+    // diisi otomatis kalau file ui_portrait_<id>_<ekspresi>.png sudah ada.
+    [MenuItem("Tools/Maze Rivals/Sync Cat Roster", priority = 51)]
+    public static CatRoster EnsureCatRoster()
+    {
+        EnsureDir(CatDir);
+
+        var roster = AssetDatabase.LoadAssetAtPath<CatRoster>(CatRosterPath);
+        if (roster == null)
+        {
+            roster = ScriptableObject.CreateInstance<CatRoster>();
+            AssetDatabase.CreateAsset(roster, CatRosterPath);
+        }
+
+        var cats = new List<CatDefinition>();
+        foreach (var def in DefaultCats)
+        {
+            string path = CatDir + "/Cat_" + def.name + ".asset";
+            var cat = AssetDatabase.LoadAssetAtPath<CatDefinition>(path);
+            if (cat == null)
+            {
+                cat = ScriptableObject.CreateInstance<CatDefinition>();
+                cat.id = def.id;
+                cat.displayName = def.name;
+                ColorUtility.TryParseHtmlString(def.hex, out cat.accentColor);
+                AssetDatabase.CreateAsset(cat, path);
+            }
+
+            if (cat.portraitNormal == null) cat.portraitNormal = LoadPortrait(cat.id, "normal");
+            if (cat.portraitHappy == null) cat.portraitHappy = LoadPortrait(cat.id, "happy");
+            if (cat.portraitPanic == null) cat.portraitPanic = LoadPortrait(cat.id, "panic");
+            EditorUtility.SetDirty(cat);
+            cats.Add(cat);
+        }
+
+        // Roster lama dipertahankan (urutan dan kucing tambahan); kucing default yang hilang ditambahkan.
+        var list = new List<CatDefinition>(roster.cats ?? new CatDefinition[0]);
+        list.RemoveAll(c => c == null);
+        foreach (var cat in cats)
+            if (!list.Contains(cat)) list.Add(cat);
+        roster.cats = list.ToArray();
+
+        EditorUtility.SetDirty(roster);
+        AssetDatabase.SaveAssets();
+        return roster;
+    }
+
+    static Sprite LoadPortrait(string id, string expression)
+    {
+        return AssetDatabase.LoadAssetAtPath<Sprite>(PortraitDir + "ui_portrait_" + id + "_" + expression + ".png");
+    }
+
+    const string PunishmentSettingsPath ="Assets/MazeRivals/Config/TablePunishmentSettings.asset";
     public const string GameFeedbacksPrefabPath = "Assets/MazeRivals/Prefabs/GameFeedbacks.prefab";
 
     // Asset dibuat sekali; nilai yang sudah kamu tuning tidak pernah ditimpa.
@@ -485,6 +502,7 @@ public class SceneBuilderBootstrapper
         text.alignment = alignment;
         text.color = Color.white;
         text.enableWordWrapping = false;
+        UIFonts.ApplyBody(text);
         return text;
     }
 
@@ -641,49 +659,6 @@ public class SceneBuilderBootstrapper
         SetField(loader, "loadingPanel", panel);
         SetField(loader, "loadingBar", barFillImg);
         SetField(loader, "loadingText", loadText);
-    }
-
-    // ================================================================
-    // BUTTON PREFAB
-    // ================================================================
-
-    static GameObject CreateButtonPrefab()
-    {
-        string prefabDir = "Assets/MazeRivals/Prefabs";
-        EnsureDir(prefabDir);
-        string prefabPath = prefabDir + "/LevelButton.prefab";
-
-        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        if (existing != null) return existing;
-
-        GameObject btnGO = new GameObject("LevelButton");
-        RectTransform rt = btnGO.AddComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(350, 60);
-
-        Image btnImg = btnGO.AddComponent<Image>();
-        btnImg.color = new Color(0.2f, 0.35f, 0.55f);
-        Button btn = btnGO.AddComponent<Button>();
-        var colors = btn.colors;
-        colors.highlightedColor = new Color(0.3f, 0.5f, 0.75f);
-        colors.pressedColor = new Color(0.15f, 0.25f, 0.4f);
-        btn.colors = colors;
-
-        GameObject textGO = new GameObject("Text");
-        textGO.transform.SetParent(btnGO.transform, false);
-        RectTransform textRT = textGO.AddComponent<RectTransform>();
-        textRT.anchorMin = Vector2.zero;
-        textRT.anchorMax = Vector2.one;
-        textRT.sizeDelta = Vector2.zero;
-        Text text = textGO.AddComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.fontSize = 24;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.color = Color.white;
-        text.text = "Level";
-
-        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(btnGO, prefabPath);
-        Object.DestroyImmediate(btnGO);
-        return prefab;
     }
 
     // ================================================================

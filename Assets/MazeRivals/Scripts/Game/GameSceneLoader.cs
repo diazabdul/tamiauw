@@ -8,8 +8,12 @@ public class GameSceneLoader : MonoBehaviour
     public static GameSceneLoader Instance { get; private set; }
     public static string PendingScene;
 
+    // Level uji sementara (belum terdaftar di LevelRegistry), diisi oleh Play Current Scene di editor.
+    public static LevelData PendingLevel;
+
     [SerializeField] SceneConfig sceneConfig;
     [SerializeField] LevelRegistry levelRegistry;
+    [SerializeField] CatRoster catRoster;
     [SerializeField] GameConfig config;
     [SerializeField] GameObject loadingPanel;
     [SerializeField] UnityEngine.UI.Image loadingBar;
@@ -23,6 +27,8 @@ public class GameSceneLoader : MonoBehaviour
     public LevelRegistry Registry => levelRegistry;
     public GameConfig Config => config;
     public SceneConfig SceneConfig => sceneConfig;
+    public CatRoster Cats => catRoster;
+    public MatchSetup Match { get; } = new MatchSetup();
     public bool IsLoading => _isLoading;
 
     void Awake()
@@ -40,6 +46,15 @@ public class GameSceneLoader : MonoBehaviour
     {
         if (loadingPanel != null)
             loadingPanel.SetActive(false);
+
+        if (PendingLevel != null)
+        {
+            LevelData pending = PendingLevel;
+            PendingLevel = null;
+            PendingScene = null;
+            LoadLevel(pending);
+            return;
+        }
 
         string target = PendingScene;
         PendingScene = null;
@@ -60,9 +75,13 @@ public class GameSceneLoader : MonoBehaviour
         StartCoroutine(LoadSceneRoutine(menuName, false));
     }
 
-    public void LoadMainMenu()
+    // Layar yang dibuka saat MainMenu dimuat (dibaca MainMenuFlow).
+    public static MenuScreen PendingMenuScreen = MenuScreen.Home;
+
+    public void LoadMainMenu(MenuScreen screen = MenuScreen.Home)
     {
         if (_isLoading) return;
+        PendingMenuScreen = screen;
         StartCoroutine(LoadMainMenuRoutine());
     }
 
@@ -70,6 +89,7 @@ public class GameSceneLoader : MonoBehaviour
     {
         if (_isLoading || level == null) return;
         _currentLevel = level;
+        Match.EnsureDefaults(catRoster);
         StartCoroutine(LoadLevelRoutine(level));
     }
 
@@ -113,7 +133,7 @@ public class GameSceneLoader : MonoBehaviour
             }
         }
 
-        string sceneName = level.scene.Name;
+        string sceneName = level.SceneName;
         yield return LoadSceneRoutine(sceneName, true);
         _currentLevelScene = sceneName;
 

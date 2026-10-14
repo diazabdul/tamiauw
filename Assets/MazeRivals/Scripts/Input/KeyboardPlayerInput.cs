@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class KeyboardPlayerInput : MonoBehaviour, ITableInput, IBallInput
+public class KeyboardPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuInput
 {
     [SerializeField] KeyCode upKey = KeyCode.W;
     [SerializeField] KeyCode downKey = KeyCode.S;
@@ -8,6 +8,13 @@ public class KeyboardPlayerInput : MonoBehaviour, ITableInput, IBallInput
     [SerializeField] KeyCode rightKey = KeyCode.D;
     [SerializeField] KeyCode skillKey = KeyCode.Q;
     [SerializeField] float tiltSpeed = 3f;
+
+    // Tombol yang dipakai pemain ini; dibaca UI untuk petunjuk kontrol.
+    public KeyCode UpKey => upKey;
+    public KeyCode DownKey => downKey;
+    public KeyCode LeftKey => leftKey;
+    public KeyCode RightKey => rightKey;
+    public KeyCode SkillKey => skillKey;
 
     Vector2 _currentTilt;
     Vector2 _rawInput;
@@ -20,6 +27,12 @@ public class KeyboardPlayerInput : MonoBehaviour, ITableInput, IBallInput
 
     // shared skill key
     public bool SkillPressedThisFrame => Input.GetKeyDown(skillKey);
+
+    // IMenuInput — tombol arah pemain + tombol skill sebagai konfirmasi
+    public int HorizontalStep => (Input.GetKeyDown(rightKey) ? 1 : 0) - (Input.GetKeyDown(leftKey) ? 1 : 0);
+    public int VerticalStep => (Input.GetKeyDown(upKey) ? 1 : 0) - (Input.GetKeyDown(downKey) ? 1 : 0);
+    public bool ConfirmPressed => Input.GetKeyDown(skillKey);
+    public bool BackPressed => false;
 
     void Update()
     {

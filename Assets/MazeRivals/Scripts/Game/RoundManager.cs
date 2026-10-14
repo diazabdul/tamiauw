@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd }
+public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd, Paused }
 
 public class RoundManager : MonoBehaviour
 {
@@ -169,17 +169,12 @@ public class RoundManager : MonoBehaviour
         _state = GameState.SwapScreen;
         SetGameFrozen(true);
 
-        string playerARole = _playerAIsTable ? "Miauw (MEJA)" : "Tamy (BOLA)";
-        string playerBRole = _playerAIsTable ? "Tamy (BOLA)" : "Miauw (MEJA)";
+        GameSceneLoader loader = GameSceneLoader.Instance;
+        MatchSetup match = loader != null ? loader.Match : null;
+        if (match != null) match.EnsureDefaults(loader.Cats);
 
-        string msg;
-        if (_currentRound == 0)
-            msg = "TAMIAUW RIVALS\n\nPemain A: " + playerARole + "\nPemain B: " + playerBRole;
-        else
-            msg = "TUKAR PERAN!\n\nPemain A sekarang jadi " + playerARole
-                + "\nPemain B sekarang jadi " + playerBRole;
-
-        gameUI.ShowSwapScreen(msg);
+        gameUI.ShowSwapScreen(_currentRound == 0, _currentRound + 1, config.roundsPerMatch, _playerAIsTable,
+            match != null ? match.A : null, match != null ? match.B : null);
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
     }
 
@@ -199,47 +194,139 @@ public class RoundManager : MonoBehaviour
         WireInput();
         UpdateBallColor();
 
+        _intenseMusic = false;
+        Sfx.Music(MusicId.Game);
+
         gameUI.HideAll();
         gameUI.UpdateRound(_currentRound, config.roundsPerMatch);
         gameUI.UpdatePlayerPanels(_playerAIsTable);
+        ApplyPlayerIdentity();
         gameUI.UpdateTimer(_timer);
         gameUI.UpdateLives(_livesRemaining);
-        gameUI.UpdateTrapCooldown(0f);
-        gameUI.UpdateBoostCooldown(0f);
+        gameUI.UpdateTrapCooldown(0f, config.trapCooldown);
+        gameUI.UpdateBoostCooldown(0f, config.boostCooldown);
 
         SetGameFrozen(false);
     }
 
+    // Warna bola mengikuti aksen kucing pemain yang sedang jadi bola. Tanpa kucing, jatuh ke material lama.
     void UpdateBallColor()
     {
         bool ballIsPlayerA = !_playerAIsTable;
-        Material mat = ballIsPlayerA ? ballMatPlayerA : ballMatPlayerB;
-        if (mat != null)
+        var renderer = ballController.GetComponent<Renderer>();
+        if (renderer == null) return;
+
+        GameSceneLoader loader = GameSceneLoader.Instance;
+        PlayerSlot slot = loader != null ? loader.Match.Get(ballIsPlayerA) : null;
+
+        if (slot != null && slot.cat != null)
         {
-            var renderer = ballController.GetComponent<Renderer>();
-            if (renderer != null) renderer.sharedMaterial = mat;
+            Material baseMat = ballMatPlayerA != null ? ballMatPlayerA : ballMatPlayerB;
+            if (baseMat != null) renderer.sharedMaterial = baseMat;
+
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            block.SetColor("_Color", slot.cat.accentColor);
+            renderer.SetPropertyBlock(block);
+            return;
         }
+
+        renderer.SetPropertyBlock(null);
+        Material mat = ballIsPlayerA ? ballMatPlayerA : ballMatPlayerB;
+        if (mat != null) renderer.sharedMaterial = mat;
+    }
+
+    void ApplyPlayerIdentity()
+    {
+        GameSceneLoader loader = GameSceneLoader.Instance;
+        if (loader == null) return;
+
+        loader.Match.EnsureDefaults(loader.Cats);
+        gameUI.ApplyIdentity(loader.Match.A, loader.Match.B);
+    }
+
+    // ================================================================
+    // Jeda
+    // ================================================================
+
+    float _pausedTimeScale = 1f;
+    bool _intenseMusic;
+
+    void PauseGame()
+    {
+        PauseMenuUI menu = gameUI != null ? gameUI.PauseMenu : null;
+        if (menu == null) return;
+
+        _state = GameState.Paused;
+        _pausedTimeScale = Time.timeScale;
+        SetTimeScale(0f);
+
+        // Input dilepas supaya tombol skill tidak tertekan saat menu terbuka.
+        if (_tableController != null) _tableController.Inject(null);
+        ballController.Inject(null);
+
+        menu.Open(ResumeGame, RestartMatch, () => ReturnToMenu(MenuScreen.Home));
+    }
+
+    void ResumeGame()
+    {
+        if (_state != GameState.Paused) return;
+
+        gameUI.PauseMenu.Close();
+        Sfx.Play(SfxId.UiPauseClose);
+        _state = GameState.Playing;
+        SetTimeScale(_pausedTimeScale);
+
+        if (!_isRespawning) WireInput();
+    }
+
+    // Mengulang match dari awal dengan kucing dan level yang sama.
+    void RestartMatch()
+    {
+        gameUI.PauseMenu.Close();
+        _calloutTimer = 0f;
+        _tableController.ResetSkill();
+        ballController.ResetSkill();
+        StartMatch();
     }
 
     void Update()
     {
-        UpdateCallout();
+        if (_state != GameState.Paused) UpdateCallout();
 
         switch (_state)
         {
             case GameState.Idle:
                 break;
 
+            case GameState.Paused:
+                gameUI.PauseMenu.Tick(inputProvider != null ? inputProvider.MenuAny : null);
+                break;
+
             case GameState.SwapScreen:
-                if (Input.GetKeyDown(KeyCode.Space))
+                if (Input.GetKeyDown(KeyCode.Space) || ConfirmPressed())
                     StartRound();
                 break;
 
             case GameState.Playing:
+                if (inputProvider != null && inputProvider.MenuAny.BackPressed)
+                {
+                    PauseGame();
+                    break;
+                }
+
                 _timer -= Time.deltaTime;
+
+                // 10 detik terakhir: musik beralih ke versi intens.
+                if (!_intenseMusic && _timer <= 10f && _roundDuration > 10f)
+                {
+                    _intenseMusic = true;
+                    Sfx.Music(MusicId.GameIntense);
+                }
+
                 gameUI.UpdateTimer(_timer);
-                gameUI.UpdateTrapCooldown(_tableController.TrapCooldownRemaining);
-                gameUI.UpdateBoostCooldown(ballController.BoostCooldownRemaining);
+                gameUI.UpdateTrapCooldown(_tableController.TrapCooldownRemaining, config.trapCooldown);
+                gameUI.UpdateBoostCooldown(ballController.BoostCooldownRemaining, config.boostCooldown);
                 gameUI.UpdateTiltMeter(_tableController.TiltHoldValue);
 
                 if (_isRespawning)
@@ -258,24 +345,23 @@ public class RoundManager : MonoBehaviour
                 break;
 
             case GameState.MatchEnd:
+                // Main lagi kembali ke pemilihan kucing (seperti game fighting).
                 if (Input.GetKeyDown(KeyCode.R))
-                {
-                    gameUI.HideAll();
-                    StartMatch();
-                }
-                if (Input.GetKeyDown(KeyCode.Escape))
-                {
-                    ReturnToMenu();
-                }
+                    ReturnToMenu(MenuScreen.CatSelect);
+                else if (Input.GetKeyDown(KeyCode.Escape))
+                    ReturnToMenu(MenuScreen.Home);
                 break;
         }
     }
 
-    void ReturnToMenu()
+    // Konfirmasi dari perangkat mana pun (keyboard atau Arduino).
+    bool ConfirmPressed() => inputProvider != null && inputProvider.MenuAny.ConfirmPressed;
+
+    void ReturnToMenu(MenuScreen screen)
     {
         OnLevelUnloading();
         if (GameSceneLoader.Instance != null)
-            GameSceneLoader.Instance.LoadMainMenu();
+            GameSceneLoader.Instance.LoadMainMenu(screen);
     }
 
     public void OnBallFinish()
@@ -291,9 +377,10 @@ public class RoundManager : MonoBehaviour
         scoreManager.RecordFinishTime(ballIsPlayerA, elapsed);
 
         string winner = ballIsPlayerA ? "Pemain A" : "Pemain B";
-        Debug.Log("TAMY FINISH! " + winner + " (Tamy) menang ronde " + _currentRound
+        Debug.Log("BALL FINISH! " + winner + " (BALL) menang ronde " + _currentRound
             + " dalam " + elapsed.ToString("F1") + " detik");
 
+        gameUI.ShowRoundOutcome(ballIsPlayerA);
         EndRound();
     }
 
@@ -313,13 +400,15 @@ public class RoundManager : MonoBehaviour
             scoreManager.AddWin(tableIsPlayerA);
 
             string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
-            Debug.Log("NYAWA HABIS! " + winner + " (Miauw) menang ronde " + _currentRound);
+            Debug.Log("NYAWA HABIS! " + winner + " (TABLE) menang ronde " + _currentRound);
 
+            gameUI.ShowRoundOutcome(tableIsPlayerA);
             EndRound();
         }
         else
         {
-            Debug.Log("Tamy jatuh! Sisa nyawa: " + _livesRemaining);
+            Debug.Log("Bola jatuh! Sisa nyawa: " + _livesRemaining);
+            gameUI.FlashExpression(!_playerAIsTable, CatExpression.Panic, 1.2f);
             ballController.Inject(null);
             ballController.PlaceAtRest(_ballStartPlane);
 
@@ -334,8 +423,9 @@ public class RoundManager : MonoBehaviour
         scoreManager.AddWin(tableIsPlayerA);
 
         string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
-        Debug.Log("WAKTU HABIS! " + winner + " (Miauw) menang ronde " + _currentRound);
+        Debug.Log("WAKTU HABIS! " + winner + " (TABLE) menang ronde " + _currentRound);
 
+        gameUI.ShowRoundOutcome(tableIsPlayerA);
         EndRound();
     }
 
@@ -348,12 +438,11 @@ public class RoundManager : MonoBehaviour
         if (_currentRound >= config.roundsPerMatch)
         {
             _state = GameState.MatchEnd;
-            string result = "MATCH SELESAI!\n\n"
-                + "Pemain A: " + scoreManager.ScoreA + " poin\n"
-                + "Pemain B: " + scoreManager.ScoreB + " poin\n\n"
-                + "Pemenang: " + scoreManager.GetWinner()
-                + "\n\nTekan R untuk main lagi\nTekan ESC untuk ke menu";
-            gameUI.ShowMatchEnd(result);
+            GameSceneLoader loader = GameSceneLoader.Instance;
+            MatchSetup match = loader != null ? loader.Match : null;
+            gameUI.ShowMatchResults(match != null ? match.A : null, match != null ? match.B : null,
+                scoreManager.ScoreA, scoreManager.ScoreB, scoreManager.BestFinishA, scoreManager.BestFinishB,
+                scoreManager.PlayerAWon());
         }
         else
         {

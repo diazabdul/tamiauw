@@ -22,7 +22,7 @@ public static class FeedbackPlaceholderBuilder
     static readonly Color ReverseColor = new Color(0.75f, 0.4f, 1f);
 
     [MenuItem("Tools/Maze Rivals/Setup Placeholder Feedbacks (Meja)", priority = 60)]
-    static void Setup()
+    public static void Setup()
     {
         bool table = SetupTableShake();
         bool ui = SetupBarUI();
@@ -127,8 +127,8 @@ public static class FeedbackPlaceholderBuilder
             if (gameUI == null) return false;
 
             var so = new SerializedObject(gameUI);
-            Image barA = so.FindProperty("miawFillableBarplayerA").objectReferenceValue as Image;
-            Image barB = so.FindProperty("miawFillableBarplayerB").objectReferenceValue as Image;
+            Image barA = so.FindProperty("holdBarPlayerA").objectReferenceValue as Image;
+            Image barB = so.FindProperty("holdBarPlayerB").objectReferenceValue as Image;
             if (barA == null && barB == null) return false;
 
             GameObject group = new GameObject(UIRootName, typeof(RectTransform));
@@ -217,14 +217,14 @@ public static class FeedbackPlaceholderBuilder
             TableEventListener listener = group.AddComponent<TableEventListener>();
 
             // Banner besar di tengah layar (berjalan dengan unscaled time, tidak ikut slow motion).
-            MMF_Player lockBanner = CreateBanner(group.transform, "Banner_Kunci", "MEJA TERKUNCI!", LockColor);
-            MMF_Player reverseBanner = CreateBanner(group.transform, "Banner_Reverse", "KONTROL TERBALIK!", ReverseColor);
+            MMF_Player lockBanner = CreateBanner(group.transform, "Banner_Kunci", "TABLE LOCKED!", LockColor);
+            MMF_Player reverseBanner = CreateBanner(group.transform, "Banner_Reverse", "CONTROLS REVERSED!", ReverseColor);
             Bind(listener.onLockStart, lockBanner, true);
             Bind(listener.onReverseStart, reverseBanner, true);
 
             // Ikon status di wadah meja (hanya terlihat di panel pemain yang sedang jadi meja).
             var so = new SerializedObject(gameUI);
-            foreach (string field in new[] { "miawObjectUIplayerA", "miawObjectUIplayerB" })
+            foreach (string field in new[] { "tableWidgetPlayerA", "tableWidgetPlayerB" })
             {
                 GameObject wrapper = so.FindProperty(field).objectReferenceValue as GameObject;
                 if (wrapper == null) continue;
@@ -253,11 +253,14 @@ public static class FeedbackPlaceholderBuilder
         banner.transform.SetParent(parent, false);
         var rt = (RectTransform)banner.transform;
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(900f, 180f);
-        rt.anchoredPosition = new Vector2(0f, 140f);
+        // Figma: banner 1100x175 dengan sisi atas di y=470 (pusatnya 17.5px di bawah tengah layar).
+        rt.sizeDelta = new Vector2(1100f, 175f);
+        rt.anchoredPosition = new Vector2(0f, -17.5f);
 
         var bg = banner.AddComponent<Image>();
-        bg.color = new Color(0.05f, 0.05f, 0.1f, 0.8f);
+        bg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/2D/tamiauw-ui-png-v1/1x/ui_banner.png");
+        bg.type = bg.sprite != null ? Image.Type.Sliced : Image.Type.Simple;
+        bg.color = color;
         bg.raycastTarget = false;
 
         var group = banner.AddComponent<CanvasGroup>();
@@ -270,11 +273,12 @@ public static class FeedbackPlaceholderBuilder
         Stretch((RectTransform)label.transform);
         var tmp = label.AddComponent<TextMeshProUGUI>();
         tmp.text = text;
-        tmp.fontSize = 72;
-        tmp.fontStyle = FontStyles.Bold;
+        tmp.fontSize = 88;
+        tmp.fontStyle = FontStyles.Normal;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.color = color;
+        tmp.color = Color.white;
         tmp.raycastTarget = false;
+        UIFonts.ApplyDisplay(tmp);
 
         MMF_Player player = CreatePlayer(parent, name + "_Player");
         player.ForceTimescaleMode = true;
@@ -301,6 +305,10 @@ public static class FeedbackPlaceholderBuilder
 
     static GameObject CreateBadge(Transform wrapper, string name, string text, Color color)
     {
+        // HUD dari Figma sudah punya badge status di baris label meter: pakai itu.
+        Transform existing = FindDeep(wrapper, name);
+        if (existing != null) return existing.gameObject;
+
         GameObject badge = new GameObject(name, typeof(RectTransform));
         badge.transform.SetParent(wrapper, false);
         var rt = (RectTransform)badge.transform;
@@ -326,6 +334,7 @@ public static class FeedbackPlaceholderBuilder
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = Color.white;
         tmp.raycastTarget = false;
+        UIFonts.ApplyBody(tmp);
 
         badge.SetActive(false);
         return badge;
