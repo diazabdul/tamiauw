@@ -263,6 +263,12 @@ public class GameUI : MonoBehaviour
         CancelFlash(1);
         SetExpression(true, playerAWon ? CatExpression.Happy : CatExpression.Panic);
         SetExpression(false, playerAWon ? CatExpression.Panic : CatExpression.Happy);
+
+        // Pemenang meong senang, lawan meong panik (berurutan, supaya tidak menumpuk).
+        CatDefinition winner = playerAWon ? _catA : _catB;
+        CatDefinition loser = playerAWon ? _catB : _catA;
+        if (winner != null) Sfx.PlayVoice(winner.voiceHappy, 0.4f);
+        if (loser != null) Sfx.PlayVoice(loser.voicePanic, 0.9f);
     }
 
     void EnsureDefaults()

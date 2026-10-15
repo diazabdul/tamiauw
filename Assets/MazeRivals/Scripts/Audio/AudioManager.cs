@@ -20,6 +20,7 @@ public class AudioManager : MonoBehaviour
         public AudioSource source;
         public SfxId id;
         public float startTime;
+        public float busyUntil;   // suara yang ditunda belum isPlaying; tetap dianggap terpakai sampai selesai
     }
 
     class MusicTrack
@@ -87,6 +88,60 @@ public class AudioManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    void OnEnable()
+    {
+        TableEvents.WarningStarted += OnWarningStarted;
+        TableEvents.WarningEnded += OnWarningEnded;
+        TableEvents.PunishmentStarted += OnPunishmentStarted;
+        TableEvents.PunishmentEnded += OnPunishmentEnded;
+    }
+
+    void OnDisable()
+    {
+        TableEvents.WarningStarted -= OnWarningStarted;
+        TableEvents.WarningEnded -= OnWarningEnded;
+        TableEvents.PunishmentStarted -= OnPunishmentStarted;
+        TableEvents.PunishmentEnded -= OnPunishmentEnded;
+    }
+
+    // ================================================================
+    // Suara meja (didengar langsung dari TableEvents)
+    // ================================================================
+
+    const float WarningInterval = 0.6f;
+    bool _warning;
+    float _nextWarningPing;
+
+    void OnWarningStarted()
+    {
+        _warning = true;
+        _nextWarningPing = 0f;
+    }
+
+    void OnWarningEnded() => _warning = false;
+
+    void OnPunishmentStarted(TablePunishment type, float duration)
+    {
+        _warning = false;
+        Play(type == TablePunishment.Lock ? SfxId.TablePunishLock : SfxId.TablePunishReverse);
+    }
+
+    // Saat game dibekukan (ronde selesai, jeda) hukuman yang direset tidak berbunyi.
+    void OnPunishmentEnded(TablePunishment type)
+    {
+        if (Time.timeScale > 0f) Play(SfxId.TablePunishEnd);
+    }
+
+    void UpdateWarningPing()
+    {
+        if (!_warning) return;
+        if (Time.timeScale <= 0f) return; // jeda atau ronde selesai: tidak berbunyi
+        if (Time.unscaledTime < _nextWarningPing) return;
+
+        _nextWarningPing = Time.unscaledTime + WarningInterval;
+        Play(SfxId.TableWarning);
+    }
+
     AudioSource CreateSource(string name, bool loop)
     {
         var go = new GameObject(name);
@@ -103,7 +158,7 @@ public class AudioManager : MonoBehaviour
     // Efek
     // ================================================================
 
-    public void Play(SfxId id, float volumeScale = 1f, float pitchScale = 1f)
+    public void Play(SfxId id, float volumeScale = 1f, float pitchScale = 1f, float delay = 0f)
     {
         if (id == SfxId.None || bank == null || !bank.TryGet(id, out SoundBank.Entry e)) return;
         if (e.clips == null || e.clips.Length == 0) return;
@@ -114,7 +169,7 @@ public class AudioManager : MonoBehaviour
 
         int sameVoices = 0;
         foreach (Voice v in _voices)
-            if (v.source.isPlaying && v.id == id) sameVoices++;
+            if (IsBusy(v) && v.id == id) sameVoices++;
         if (sameVoices >= Mathf.Max(1, e.maxVoices)) return;
 
         AudioClip clip = PickClip(e, key);
@@ -122,14 +177,14 @@ public class AudioManager : MonoBehaviour
 
         _lastPlayed[key] = now;
         float pitch = Random.Range(e.pitchRange.x, e.pitchRange.y) * pitchScale * _pitchScale;
-        Begin(AcquireVoice(), id, clip, e.volume * volumeScale * BusGain(e.bus), pitch);
+        Begin(AcquireVoice(), id, clip, e.volume * volumeScale * BusGain(e.bus), pitch, delay);
     }
 
     // Suara di luar bank (mis. suara kucing dari CatDefinition).
-    public void PlayClip(AudioClip clip, SoundBus bus = SoundBus.Sfx, float volume = DefaultVoiceVolume, float pitch = 1f)
+    public void PlayClip(AudioClip clip, SoundBus bus = SoundBus.Sfx, float volume = DefaultVoiceVolume, float pitch = 1f, float delay = 0f)
     {
         if (clip == null) return;
-        Begin(AcquireVoice(), SfxId.None, clip, volume * BusGain(bus), pitch * _pitchScale);
+        Begin(AcquireVoice(), SfxId.None, clip, volume * BusGain(bus), pitch * _pitchScale, delay);
     }
 
     AudioClip PickClip(SoundBank.Entry e, int key)
@@ -146,26 +201,147 @@ public class AudioManager : MonoBehaviour
         Voice oldest = _voices[0];
         foreach (Voice v in _voices)
         {
-            if (!v.source.isPlaying) return v;
+            if (!IsBusy(v)) return v;
             if (v.startTime < oldest.startTime) oldest = v;
         }
         return oldest; // semua terpakai: suara tertua diganti
     }
 
-    static void Begin(Voice voice, SfxId id, AudioClip clip, float volume, float pitch)
+    static bool IsBusy(Voice v) => v.source.isPlaying || Time.unscaledTime < v.busyUntil;
+
+    static void Begin(Voice voice, SfxId id, AudioClip clip, float volume, float pitch, float delay)
     {
         voice.id = id;
         voice.startTime = Time.unscaledTime;
+        voice.busyUntil = Time.unscaledTime + delay + clip.length / Mathf.Max(0.1f, pitch);
         AudioSource s = voice.source;
         s.Stop();
         s.clip = clip;
         s.volume = Mathf.Clamp01(volume);
         s.pitch = pitch;
-        s.Play();
+        if (delay > 0f) s.PlayDelayed(delay);
+        else s.Play();
     }
 
-    // Pengali pitch global untuk suara baru (mis. slow motion hukuman). 1 = normal.
-    public void SetPitchScale(float scale) => _pitchScale = Mathf.Clamp(scale, 0.25f, 2f);
+    // ================================================================
+    // Loop (gulir bola, miring meja, fan): level dan pitch diperbarui tiap frame oleh pemiliknya.
+    // Loop yang tidak diperbarui 0.15 detik memudar sendiri, kecuali hold = true (mis. ambience).
+    // ================================================================
+
+    class LoopTrack
+    {
+        public AudioSource source;
+        public SoundBank.Entry entry;
+        public float level;
+        public float target;
+        public float pitch = 1f;
+        public float lastSet;
+        public bool hold;
+    }
+
+    readonly System.Collections.Generic.Dictionary<SfxId, LoopTrack> _loops = new System.Collections.Generic.Dictionary<SfxId, LoopTrack>();
+    const float LoopTimeout = 0.15f;
+    const float LoopFade = 0.2f;
+
+    public void SetLoop(SfxId id, float level, float pitch = 1f, bool hold = false)
+    {
+        if (bank == null || !bank.TryGet(id, out SoundBank.Entry e) || e.clips == null || e.clips.Length == 0) return;
+
+        if (!_loops.TryGetValue(id, out LoopTrack t))
+        {
+            t = new LoopTrack { source = CreateSource("Loop " + id, true), entry = e };
+            _loops[id] = t;
+        }
+
+        t.entry = e;
+        t.target = Mathf.Clamp01(level);
+        t.pitch = pitch;
+        t.hold = hold;
+        t.lastSet = Time.unscaledTime;
+
+        if (t.target > 0f && !t.source.isPlaying)
+        {
+            t.source.clip = e.clips[0];
+            t.source.loop = true;
+            t.source.volume = 0f;
+            t.source.pitch = pitch * _pitchScale;
+            t.source.Play();
+        }
+    }
+
+    public void StopLoop(SfxId id)
+    {
+        if (!_loops.TryGetValue(id, out LoopTrack t)) return;
+        t.target = 0f;
+        t.hold = false;
+    }
+
+    public void StopAllLoops()
+    {
+        foreach (LoopTrack t in _loops.Values)
+        {
+            t.target = 0f;
+            t.hold = false;
+        }
+    }
+
+    void UpdateLoops(float dt)
+    {
+        float now = Time.unscaledTime;
+        foreach (LoopTrack t in _loops.Values)
+        {
+            if (!t.hold && now - t.lastSet > LoopTimeout) t.target = 0f;
+
+            t.level = Mathf.MoveTowards(t.level, t.target, dt / LoopFade);
+            t.source.volume = Mathf.Clamp01(t.level * t.entry.volume * BusGain(t.entry.bus));
+            t.source.pitch = t.pitch * _pitchScale;
+
+            if (t.level <= 0f && t.target <= 0f && t.source.isPlaying)
+                t.source.Stop();
+        }
+    }
+
+    // ================================================================
+    // Ambience level: loop latar + bunyi acak sesekali (hanya saat waktu berjalan)
+    // ================================================================
+
+    LevelAmbience _ambience = LevelAmbience.None;
+    float _nextAmbTick;
+    float _nextAmbBubble;
+
+    public void SetAmbience(LevelAmbience ambience)
+    {
+        if (ambience == _ambience) return;
+        _ambience = ambience;
+
+        if (ambience == LevelAmbience.Kitchen)
+        {
+            SetLoop(SfxId.AmbKitchenLoop, 1f, 1f, true);
+            _nextAmbTick = Time.unscaledTime + Random.Range(2f, 5f);
+            _nextAmbBubble = Time.unscaledTime + Random.Range(1f, 3f);
+        }
+        else
+        {
+            StopLoop(SfxId.AmbKitchenLoop);
+        }
+    }
+
+    void UpdateAmbience()
+    {
+        if (_ambience != LevelAmbience.Kitchen || Time.timeScale <= 0f) return;
+
+        float now = Time.unscaledTime;
+        if (now >= _nextAmbTick)
+        {
+            Play(SfxId.AmbTick, 0.7f);
+            _nextAmbTick = now + Random.Range(3f, 7f);
+        }
+        if (now >= _nextAmbBubble)
+        {
+            Play(SfxId.AmbBubble, 0.8f);
+            _nextAmbBubble = now + Random.Range(1.5f, 4f);
+        }
+    }
 
     // ================================================================
     // Musik
@@ -207,6 +383,15 @@ public class AudioManager : MonoBehaviour
     {
         float dt = Time.unscaledDeltaTime;
 
+        UpdateWarningPing();
+        UpdateAmbience();
+
+        // Slow motion (mis. sorotan hukuman): semua suara ikut menurun nadanya, lalu kembali halus.
+        float ts = Time.timeScale;
+        float targetPitch = ts > 0.01f && ts < 0.99f ? Mathf.Lerp(0.7f, 1f, ts) : 1f;
+        _pitchScale = Mathf.MoveTowards(_pitchScale, targetPitch, dt * 3f);
+        UpdateLoops(dt);
+
         if (_duckTimer > 0f) _duckTimer -= dt;
         float duckTarget = _duckTimer > 0f ? _duckAmount : 1f;
         _duckCurrent = Mathf.MoveTowards(_duckCurrent, duckTarget, dt * 4f);
@@ -215,6 +400,7 @@ public class AudioManager : MonoBehaviour
         {
             t.level = Mathf.MoveTowards(t.level, t.target, dt / t.fadeSeconds);
             t.source.volume = Mathf.Clamp01(t.level * t.entryVolume * BusGain(SoundBus.Music) * _duckCurrent);
+            t.source.pitch = _pitchScale;
             if (t.target <= 0f && t.level <= 0f && t.source.isPlaying)
                 t.source.Stop();
         }
@@ -255,19 +441,35 @@ public class AudioManager : MonoBehaviour
 // Fasad statis: aman dipanggil dari mana saja (tidak melakukan apa-apa bila AudioManager belum ada).
 public static class Sfx
 {
-    public static void Play(SfxId id, float volume = 1f, float pitch = 1f)
+    public static void Play(SfxId id, float volume = 1f, float pitch = 1f, float delay = 0f)
     {
-        if (AudioManager.Instance != null) AudioManager.Instance.Play(id, volume, pitch);
+        if (AudioManager.Instance != null) AudioManager.Instance.Play(id, volume, pitch, delay);
     }
 
-    public static void PlayVoice(AudioClip clip)
+    public static void PlayVoice(AudioClip clip, float delay = 0f)
     {
-        if (AudioManager.Instance != null) AudioManager.Instance.PlayClip(clip, SoundBus.Sfx);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayClip(clip, SoundBus.Sfx, delay: delay);
     }
 
     public static void Music(MusicId id, float fadeSeconds = -1f)
     {
         if (AudioManager.Instance != null) AudioManager.Instance.PlayMusic(id, fadeSeconds);
+    }
+
+    // Loop yang pemiliknya memperbarui tiap frame (gulir bola, miring meja, fan).
+    public static void SetLoop(SfxId id, float level, float pitch = 1f)
+    {
+        if (AudioManager.Instance != null) AudioManager.Instance.SetLoop(id, level, pitch);
+    }
+
+    public static void StopLoops()
+    {
+        if (AudioManager.Instance != null) AudioManager.Instance.StopAllLoops();
+    }
+
+    public static void Ambience(LevelAmbience ambience)
+    {
+        if (AudioManager.Instance != null) AudioManager.Instance.SetAmbience(ambience);
     }
 
     public static void DuckMusic(float amount, float seconds)

@@ -42,6 +42,10 @@ public class Plane2DWorld : MonoBehaviour
     public event System.Action<Vector2, float> BumperHit;
     public void RaiseBumperHit(Vector2 direction, float strength) => BumperHit?.Invoke(direction, strength);
 
+    // Kecepatan benturan bola dengan pagar (untuk suara).
+    public event System.Action<float> WallHit;
+    public void RaiseWallHit(float speed) => WallHit?.Invoke(speed);
+
     public static Plane2DWorld Create(TableSurface table, GameConfig config, float ballRadius)
     {
         var go = new GameObject("[Plane2D]");
@@ -147,6 +151,7 @@ public class Plane2DWorld : MonoBehaviour
         var poly = go.AddComponent<PolygonCollider2D>();
         poly.SetPath(0, hull);
         poly.sharedMaterial = mat;
+        go.AddComponent<Wall2D>().Init(this);
     }
 
     static List<Vector2> ConvexHull(List<Vector2> points)

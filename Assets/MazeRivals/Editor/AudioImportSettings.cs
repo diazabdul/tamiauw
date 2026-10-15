@@ -39,15 +39,15 @@ public static class AudioImportSettings
         bool preload = !music;
 
         bool same = s.loadType == loadType && s.compressionFormat == format
-            && importer.preloadAudioData == preload && !importer.loadInBackground
+            && s.preloadAudioData == preload && !importer.loadInBackground
             && (!music || Mathf.Approximately(s.quality, 0.7f));
         if (same) return false;
 
         s.loadType = loadType;
         s.compressionFormat = format;
+        s.preloadAudioData = preload;
         if (music) s.quality = 0.7f;
         importer.defaultSampleSettings = s;
-        importer.preloadAudioData = preload;
         importer.loadInBackground = false;
         importer.SaveAndReimport();
         return true;

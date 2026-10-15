@@ -1,11 +1,17 @@
 using UnityEngine;
 using Eflatun.SceneReference;
 
+// Ambience latar level (loop pelan + bunyi acak sesekali).
+public enum LevelAmbience { None = 0, Kitchen = 1 }
+
 [CreateAssetMenu(fileName = "LevelData", menuName = "Maze Rivals/Level Data")]
 public class LevelData : ScriptableObject
 {
     public string levelName = "Level";
     public SceneReference scene;
+
+    [Tooltip("Ambience latar selama level dimainkan.")]
+    public LevelAmbience ambience = LevelAmbience.None;
 
     [Tooltip("Level uji: tidak ditampilkan di Level Select, tapi tetap bisa dimainkan lewat Play Current Scene.")]
     public bool hiddenInMenu;

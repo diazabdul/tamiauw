@@ -65,12 +65,17 @@ public class BallController : MonoBehaviour
         _world.Body.simulated = false;
         _inZone = new bool[world.Zones.Count];
         _world.BumperHit += OnBumperHit;
+        _world.WallHit += OnWallHit;
     }
 
     public void Unbind()
     {
         Init();
-        if (_world != null) _world.BumperHit -= OnBumperHit;
+        if (_world != null)
+        {
+            _world.BumperHit -= OnBumperHit;
+            _world.WallHit -= OnWallHit;
+        }
         EnterKinematic();
         _state = BallState.Unbound;
         _table = null;
@@ -135,6 +140,7 @@ public class BallController : MonoBehaviour
 
     void BeginFall()
     {
+        Sfx.Play(SfxId.BallFall);
         Vector2 v = _world.Body.velocity;
         Vector3 worldVelocity = _table.transform.TransformDirection(new Vector3(v.x, 0f, v.y));
 
@@ -198,6 +204,7 @@ public class BallController : MonoBehaviour
                 else
                     dir = Vector2.up;
 
+                Sfx.Play(SfxId.BallBoost);
                 body.velocity += dir * config.boostForce;
                 _speedCap = Mathf.Max(_speedCap, body.velocity.magnitude);
                 _boostCooldownTimer = config.boostCooldown;
@@ -241,6 +248,7 @@ public class BallController : MonoBehaviour
         Vector2 p = body.position;
         float drag = config.ballLinearDrag;
         Vector2 force = Vector2.zero;
+        bool inFan = false;
 
         for (int i = 0; i < zones.Count; i++)
         {
@@ -254,16 +262,20 @@ public class BallController : MonoBehaviour
             {
                 case ZoneType.Sticky:
                     drag += z.strength;
+                    if (entered) Sfx.Play(SfxId.ZoneSticky);
                     break;
                 case ZoneType.Slippery:
                     drag *= z.strength;
+                    if (entered) Sfx.Play(SfxId.ZoneSlippery);
                     break;
                 case ZoneType.Fan:
                     force += z.forward * z.strength;
+                    inFan = true;
                     break;
                 case ZoneType.BoostPad:
                     if (entered)
                     {
+                        Sfx.Play(SfxId.ZoneBoostpad);
                         body.velocity += z.forward * z.strength;
                         _speedCap = Mathf.Max(_speedCap, body.velocity.magnitude);
                     }
@@ -271,22 +283,46 @@ public class BallController : MonoBehaviour
             }
         }
 
+        if (inFan) Sfx.SetLoop(SfxId.ZoneFanLoop, 1f);
+
         body.drag = drag;
         if (force != Vector2.zero)
             body.AddForce(force * body.mass);
     }
 
+    // Gesekan pelan di sepanjang pagar diabaikan; makin cepat benturan, makin keras suaranya.
+    void OnWallHit(float speed)
+    {
+        if (_state != BallState.OnTable || speed < 0.6f) return;
+        float loudness = Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(speed / Mathf.Max(0.1f, config.ballMaxSpeed)));
+        Sfx.Play(SfxId.BallWall, loudness);
+    }
+
     void OnBumperHit(Vector2 direction, float strength)
     {
         if (_state != BallState.OnTable) return;
+        Sfx.Play(SfxId.BallBumper);
         Rigidbody2D body = _world.Body;
         float speed = Mathf.Max(strength, body.velocity.magnitude);
         body.velocity = direction * speed;
         _speedCap = Mathf.Max(_speedCap, speed);
     }
 
+    // Gulir bola: volume mengikuti kecepatan, nada naik dari 0.7x sampai 1.6x. Diam/jatuh/dibekukan = hening.
+    void UpdateRollSound()
+    {
+        float level = 0f;
+        if (_state == BallState.OnTable && _world != null && _world.Body != null && Time.timeScale > 0f)
+        {
+            float speed = _world.Body.velocity.magnitude;
+            level = Mathf.InverseLerp(0.2f, Mathf.Max(0.5f, config.ballMaxSpeed), speed);
+        }
+        Sfx.SetLoop(SfxId.BallRollLoop, level, Mathf.Lerp(0.7f, 1.6f, level));
+    }
+
     void LateUpdate()
     {
+        UpdateRollSound();
         if (_state == BallState.OnTable || _state == BallState.Resting)
         {
             if (_table == null || _world == null)

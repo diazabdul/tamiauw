@@ -10,14 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fabba55b51b3f1549abf3e9c6650baf0, type: 3}
-  m_Name: Level_MejaDapur
+  m_Name: Level_Wastafel
   m_EditorClassIdentifier: 
-  levelName: Meja Dapur
+  levelName: Talenan
   scene:
-    asset: {fileID: 102900000, guid: 36c552bb46679e64dbfa1964d154c972, type: 3}
-    guid: 2e66d0c9c9485004f90eebc4a7c0598a
-  ballSpawnPosition: {x: 10.62, y: 6.5, z: 0}
-  description: 
-  roundDuration: 0
-  maxPitch: 12.9
-  maxRoll: 7.5
+    asset: {fileID: 102900000, guid: 49d1207f9c3f9cc418949cf91d80885d, type: 3}
+    guid: 49d1207f9c3f9cc418949cf91d80885d
+  ambience: 1
+  hiddenInMenu: 0
+  ballSpawnPosition: {x: 10.5, y: 6.5, z: 5.45}
+  description: Greybox. Jalur S tiga lajur dengan semua mekanik environment.
+  roundDuration: 90
+  maxPitch: 12
+  maxRoll: 12

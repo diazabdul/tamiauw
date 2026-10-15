@@ -18,3 +18,5 @@ MonoBehaviour:
   portraitNormal: {fileID: 0}
   portraitHappy: {fileID: 0}
   portraitPanic: {fileID: 0}
+  voiceHappy: {fileID: 8300000, guid: 45cf9a3cffff30b47bb84aaedc20bed0, type: 3}
+  voicePanic: {fileID: 8300000, guid: 50cbc4d4808eeed48bd04bc04424a575, type: 3}

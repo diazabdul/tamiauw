@@ -35,4 +35,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Testing Feel.unity
     guid: c4231255faf705e49a96dcf800054240
+  - enabled: 1
+    path: Assets/Scenes/Level_Playable_UTS.unity
+    guid: 49d1207f9c3f9cc418949cf91d80885d
   m_configObjects: {}

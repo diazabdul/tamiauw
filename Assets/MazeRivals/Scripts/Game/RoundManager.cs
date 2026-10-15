@@ -94,6 +94,7 @@ public class RoundManager : MonoBehaviour
         }
 
         _tableController.SetLevel(level);
+        Sfx.Ambience(level.ambience);
 
         // Bind zones
         BindZones();
@@ -135,6 +136,8 @@ public class RoundManager : MonoBehaviour
 
     public void OnLevelUnloading()
     {
+        Sfx.StopLoops();
+        Sfx.Ambience(LevelAmbience.None);
         _state = GameState.Idle;
         _calloutTimer = 0f;
         SetTimeScale(1f);
@@ -173,6 +176,7 @@ public class RoundManager : MonoBehaviour
         MatchSetup match = loader != null ? loader.Match : null;
         if (match != null) match.EnsureDefaults(loader.Cats);
 
+        _swapSoundTimer = _currentRound == 0 ? -1f : SwapSoundDelay;
         gameUI.ShowSwapScreen(_currentRound == 0, _currentRound + 1, config.roundsPerMatch, _playerAIsTable,
             match != null ? match.A : null, match != null ? match.B : null);
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
@@ -195,7 +199,10 @@ public class RoundManager : MonoBehaviour
         UpdateBallColor();
 
         _intenseMusic = false;
+        _lastTickSecond = 99;
+        _swapSoundTimer = -1f;
         Sfx.Music(MusicId.Game);
+        Sfx.Play(SfxId.RoundStart);
 
         gameUI.HideAll();
         gameUI.UpdateRound(_currentRound, config.roundsPerMatch);
@@ -252,6 +259,12 @@ public class RoundManager : MonoBehaviour
     float _pausedTimeScale = 1f;
     bool _intenseMusic;
 
+    // Suara
+    bool _roundBallWon;
+    int _lastTickSecond = 99;
+    float _swapSoundTimer = -1f;
+    const float SwapSoundDelay = 1.7f; // setelah jingle hasil ronde selesai
+
     void PauseGame()
     {
         PauseMenuUI menu = gameUI != null ? gameUI.PauseMenu : null;
@@ -304,6 +317,12 @@ public class RoundManager : MonoBehaviour
                 break;
 
             case GameState.SwapScreen:
+                if (_swapSoundTimer > 0f)
+                {
+                    _swapSoundTimer -= Time.unscaledDeltaTime;
+                    if (_swapSoundTimer <= 0f) Sfx.Play(SfxId.RoundSwap);
+                }
+
                 if (Input.GetKeyDown(KeyCode.Space) || ConfirmPressed())
                     StartRound();
                 break;
@@ -324,6 +343,8 @@ public class RoundManager : MonoBehaviour
                     Sfx.Music(MusicId.GameIntense);
                 }
 
+                PlayTimerTick();
+
                 gameUI.UpdateTimer(_timer);
                 gameUI.UpdateTrapCooldown(_tableController.TrapCooldownRemaining, config.trapCooldown);
                 gameUI.UpdateBoostCooldown(ballController.BoostCooldownRemaining, config.boostCooldown);
@@ -336,6 +357,7 @@ public class RoundManager : MonoBehaviour
                     {
                         _isRespawning = false;
                         ResetBall();
+                        Sfx.Play(SfxId.BallRespawn);
                         WireInput();
                     }
                 }
@@ -352,6 +374,34 @@ public class RoundManager : MonoBehaviour
                     ReturnToMenu(MenuScreen.Home);
                 break;
         }
+    }
+
+    // Tik tiap detik di 10 detik terakhir; 3 detik terakhir lebih mendesak.
+    void PlayTimerTick()
+    {
+        int second = Mathf.CeilToInt(_timer);
+        if (second == _lastTickSecond || second > 10 || second <= 0) return;
+
+        _lastTickSecond = second;
+        Sfx.Play(second <= 3 ? SfxId.RoundTickUrgent : SfxId.RoundTick);
+    }
+
+    // Jingle hasil ronde (atau match di ronde terakhir). Bola menang: jingle menunggu suara finish selesai.
+    // Dua pemain berbagi layar, jadi: bola finish = menang, meja menang = jingle lucu "kalah".
+    void PlayRoundEndSound()
+    {
+        float delay = _roundBallWon ? 0.9f : 0.2f;
+
+        if (_currentRound >= config.roundsPerMatch)
+        {
+            bool? playerAWon = scoreManager.PlayerAWon();
+            Sfx.Play(playerAWon == null ? SfxId.MatchDraw : SfxId.MatchWin, 1f, 1f, delay);
+            Sfx.DuckMusic(0.3f, 3.5f);
+            return;
+        }
+
+        Sfx.Play(_roundBallWon ? SfxId.RoundWin : SfxId.RoundLose, 1f, 1f, delay);
+        Sfx.DuckMusic(0.35f, 2.4f);
     }
 
     // Konfirmasi dari perangkat mana pun (keyboard atau Arduino).
@@ -380,6 +430,8 @@ public class RoundManager : MonoBehaviour
         Debug.Log("BALL FINISH! " + winner + " (BALL) menang ronde " + _currentRound
             + " dalam " + elapsed.ToString("F1") + " detik");
 
+        _roundBallWon = true;
+        Sfx.Play(SfxId.BallFinish);
         gameUI.ShowRoundOutcome(ballIsPlayerA);
         EndRound();
     }
@@ -402,11 +454,13 @@ public class RoundManager : MonoBehaviour
             string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
             Debug.Log("NYAWA HABIS! " + winner + " (TABLE) menang ronde " + _currentRound);
 
+            _roundBallWon = false;
             gameUI.ShowRoundOutcome(tableIsPlayerA);
             EndRound();
         }
         else
         {
+            Sfx.Play(SfxId.LifeLost);
             Debug.Log("Bola jatuh! Sisa nyawa: " + _livesRemaining);
             gameUI.FlashExpression(!_playerAIsTable, CatExpression.Panic, 1.2f);
             ballController.Inject(null);
@@ -425,6 +479,7 @@ public class RoundManager : MonoBehaviour
         string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
         Debug.Log("WAKTU HABIS! " + winner + " (TABLE) menang ronde " + _currentRound);
 
+        _roundBallWon = false;
         gameUI.ShowRoundOutcome(tableIsPlayerA);
         EndRound();
     }
@@ -434,6 +489,7 @@ public class RoundManager : MonoBehaviour
         SetGameFrozen(true);
         _tableController.ResetSkill();
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
+        PlayRoundEndSound();
 
         if (_currentRound >= config.roundsPerMatch)
         {

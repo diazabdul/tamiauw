@@ -75,6 +75,7 @@ public class TableController : MonoBehaviour
 
         if (_input.SkillPressedThisFrame && _trapCooldownTimer <= 0f && trapGates != null && trapGates.Length > 0)
         {
+            Sfx.Play(SfxId.TableTrap);
             foreach (var gate in trapGates)
                 if (gate != null) gate.Activate(config.trapDuration);
             _trapCooldownTimer = config.trapCooldown;
@@ -152,6 +153,8 @@ public class TableController : MonoBehaviour
     {
         if (_input == null) return;
 
+        Quaternion previousRotation = _logicalRotation;
+
         if (_punishment == TablePunishment.Lock)
         {
             float step = config.punishment.lockReturnSpeed * Time.fixedDeltaTime;
@@ -170,5 +173,10 @@ public class TableController : MonoBehaviour
         TableShakeSource shake = TableShakeSource.Current;
         Quaternion visual = shake != null ? _logicalRotation * shake.Offset : _logicalRotation;
         _rb.MoveRotation(visual);
+
+        // Derit kayu: volume mengikuti kecepatan miring (derajat per detik), bukan besar kemiringannya.
+        float angularSpeed = Quaternion.Angle(previousRotation, _logicalRotation) / Mathf.Max(0.0001f, Time.fixedDeltaTime);
+        float tiltLevel = Mathf.Clamp01(angularSpeed / 30f);
+        Sfx.SetLoop(SfxId.TableTiltLoop, tiltLevel, Mathf.Lerp(0.85f, 1.2f, tiltLevel));
     }
 }
