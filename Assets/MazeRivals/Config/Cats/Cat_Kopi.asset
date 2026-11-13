@@ -15,7 +15,7 @@ MonoBehaviour:
   id: kopi
   displayName: Kopi
   accentColor: {r: 1, g: 0.3529412, b: 0.5411765, a: 1}
-  portraitNormal: {fileID: 0}
+  portraitNormal: {fileID: 21300000, guid: 39e4a220f538a9244816d9006c80263f, type: 3}
   portraitHappy: {fileID: 0}
   portraitPanic: {fileID: 0}
   voiceHappy: {fileID: 8300000, guid: c689ffd7348d6f24cbb1b2874a3cf994, type: 3}

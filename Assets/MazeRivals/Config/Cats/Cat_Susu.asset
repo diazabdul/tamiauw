@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: susu
   displayName: Susu
-  accentColor: {r: 0.18039216, g: 0.77254903, b: 0.9098039, a: 1}
-  portraitNormal: {fileID: 0}
+  accentColor: {r: 0.76415086, g: 0.9556198, b: 1, a: 1}
+  portraitNormal: {fileID: 21300000, guid: b8c7cc2b86c108f428f738090236e485, type: 3}
   portraitHappy: {fileID: 0}
   portraitPanic: {fileID: 0}
   voiceHappy: {fileID: 8300000, guid: 45cf9a3cffff30b47bb84aaedc20bed0, type: 3}

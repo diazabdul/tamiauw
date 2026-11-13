@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: awan
   displayName: Awan
-  accentColor: {r: 0.54509807, g: 0.79607844, b: 0.22745098, a: 1}
-  portraitNormal: {fileID: 0}
+  accentColor: {r: 0.66641754, g: 0.67295593, b: 0.6581424, a: 1}
+  portraitNormal: {fileID: 21300000, guid: 75cd2a8853c1f254e96e4da839dd6b06, type: 3}
   portraitHappy: {fileID: 0}
   portraitPanic: {fileID: 0}
   voiceHappy: {fileID: 8300000, guid: 9f1e7d28efc011a42a287fb096888603, type: 3}

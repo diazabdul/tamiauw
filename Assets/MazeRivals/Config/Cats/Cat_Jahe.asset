@@ -15,7 +15,7 @@ MonoBehaviour:
   id: jahe
   displayName: Jahe
   accentColor: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
-  portraitNormal: {fileID: 0}
+  portraitNormal: {fileID: 21300000, guid: f6ad590aeb2d2bd4ba17c01a8d0ae126, type: 3}
   portraitHappy: {fileID: 0}
   portraitPanic: {fileID: 0}
   voiceHappy: {fileID: 8300000, guid: 0cb6dd88e3261ba4fb69157a68cdac1c, type: 3}
