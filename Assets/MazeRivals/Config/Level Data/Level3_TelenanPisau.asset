@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fabba55b51b3f1549abf3e9c6650baf0, type: 3}
+  m_Name: Level3_TelenanPisau
+  m_EditorClassIdentifier: 
+  levelName: Telenan Pisau
+  scene:
+    asset: {fileID: 0}
+    guid: 304813b62f73ce34db5114eab9ea14ad
+  ambience: 1
+  hiddenInMenu: 0
+  ballSpawnPosition: {x: 10.7, y: 6.5, z: 4.5}
+  description: 'Level 3: papan telenan dengan pisau cacah, genangan, kaleng, dan
+    penggiling adonan.'
+  roundDuration: 90
+  maxPitch: 12
+  maxRoll: 12
