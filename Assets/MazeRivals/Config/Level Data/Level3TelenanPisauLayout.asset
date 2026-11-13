@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8cad6078f5d4ec488ca96ec357a123c, type: 3}
+  m_Name: Level3TelenanPisauLayout
+  m_EditorClassIdentifier: 
+  ukuranPapan: {x: 24, y: 12.9}
+  radiusSudutPapan: 0.9
+  tebalPapan: 0.6
+  teksturPapan: {fileID: 2800000, guid: d28a07e707e6e0449806f4257564627c, type: 3}
+  warnaPapan: {r: 0.85882354, g: 0.6431373, b: 0.40784314, a: 1}
+  gagangMin: {x: 11, y: -1.4}
+  gagangMax: {x: 14.3, y: 1.4}
+  radiusSudutGagang: 0.9
+  lubangGantungan: {x: 13.1, y: 0}
+  radiusLubangGantungan: 0.7
+  tinggiBibir: 0.24
+  lebarBibir: 0.22
+  setengahBibir: {x: 11.8, y: 6.25}
+  radiusSudutBibir: 0.75
+  bukaanTepiX: {x: -6, y: 3.43}
+  bukaanGagangZ: {x: -1.4, y: 1.4}
+  warnaBibir: {r: 0.7529412, g: 0.5254902, b: 0.30588236, a: 1}
+  lubangRemah:
+  - {x: 4.72, y: -3.65}
+  - {x: 0.43, y: -4.93}
+  - {x: -3.43, y: -3.43}
+  radiusLubangRemah: 0.7
+  tinggiPenghalangPagar: 0.6
+  pagar:
+  - nama: A_Mentimun
+    jenis: 0
+    z: -2.14
+    xMin: 2.75
+    xMax: 8.15
+  - nama: A_Pisau
+    jenis: 1
+    z: -2.14
+    xMin: -4.12
+    xMax: 1.33
+  - nama: A_Wortel
+    jenis: 2
+    z: -2.14
+    xMin: -11.7
+    xMax: -5.53
+  - nama: B_Pisau
+    jenis: 1
+    z: 2.14
+    xMin: 5.96
+    xMax: 11.7
+  - nama: B_Wortel
+    jenis: 2
+    z: 2.14
+    xMin: -0.9
+    xMax: 4.55
+  - nama: B_Mentimun
+    jenis: 0
+    z: 2.14
+    xMin: -7.72
+    xMax: -2.32
+  radiusMentimun: 0.3
+  warnaMentimun: {r: 0.24705882, g: 0.49803922, b: 0.18431373, a: 1}
+  radiusWortelUjung: 0.12
+  radiusWortelPangkal: 0.3
+  warnaWortel: {r: 0.93333334, g: 0.49019608, b: 0.18039216, a: 1}
+  tinggiBilahPisauDapur: 0.5
+  tebalBilahPisauDapur: 0.07
+  panjangGagangPisauDapur: 1.3
+  start: {x: 10.7, y: 4.5}
+  radiusStart: 0.85
+  finish: {x: -10.08, y: -4.29}
+  radiusPiring: 1
+  sisiTriggerFinish: 0.9
+  radiusDalamCincin: 1.15
+  radiusLuarCincin: 1.32
+  warnaCincin: {r: 1, g: 0.42, b: 0.72, a: 1}
+  posisiSachet: {x: -10.5, y: 0.82, z: -5.75}
+  pusatBantalan: {x: 6.86, y: 4.25}
+  ukuranBantalan: {x: 1.9, y: 2.1}
+  xPisauCacah:
+  - 1.72
+  - -4.29
+  zPisauCacah: 4.25
+  ukuranBilahCacah: {x: 0.08, y: 2, z: 3.7}
+  yBawahBilahAtas: 2.6
+  ukuranDecalPeringatan: {x: 1.7, y: 3.7}
+  kecap:
+    nama: Kecap
+    pusat: {x: 1.72, y: 1.16}
+    rx: 1.5
+    rz: 0.72
+    warna: {r: 0.24, g: 0.11, b: 0.05, a: 1}
+  minyak:
+    nama: Minyak
+    pusat: {x: -4.29, y: -0.94}
+    rx: 1.7
+    rz: 0.78
+    warna: {r: 0.96, g: 0.82, b: 0.35, a: 1}
+  telur: {x: -10.2, y: 3.4}
+  radiusTelur: 0.32
+  radiusKuningTelur: {x: 1.1, y: 0.9}
+  kaleng:
+  - {x: -0.86, y: -0.6}
+  - {x: 4.29, y: 1.29}
+  - {x: -7.29, y: 1.29}
+  radiusKaleng: 0.45
+  tinggiKaleng: 0.5
+  xPenggiling: 10
+  zAwalPenggiling: -0.5
+  batasZPenggiling: {x: -5.82, y: 1.65}
+  panjangBadanPenggiling: 2.2
+  radiusPenggiling: 0.32
+  panjangGagangPenggiling: 0.55
