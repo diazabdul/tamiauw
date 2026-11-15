@@ -1,0 +1,143 @@
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+// Memasang kucing pemain Meja (1 model, 4 material) ke scene level yang sedang terbuka.
+// Aman dijalankan ulang: objek "KucingMeja" yang lama diganti. Scene tidak disimpan otomatis.
+public static class CatStageBuilder
+{
+    const string FbxPath = "Assets/Mesh/Kucing/kcg_kucing.fbx";
+    const string TexDir = "Assets/Mesh/Kucing/";
+    const string MatDir = "Assets/Mesh/Kucing/Materials";
+    static readonly string[] CatIds = { "jahe", "kopi", "susu", "awan" };
+
+    [MenuItem("Tools/Maze Rivals/Tambah Kucing Meja ke Scene Terbuka", priority = 30)]
+    static void Build()
+    {
+        GameObject pivotGO = GameObject.Find("MejaPivot");
+        if (pivotGO == null)
+        {
+            EditorUtility.DisplayDialog("Kucing Meja", "MejaPivot tidak ditemukan. Buka scene level (mis. Level_Wastafel) dulu.", "OK");
+            return;
+        }
+
+        GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(FbxPath);
+        if (fbx == null)
+        {
+            EditorUtility.DisplayDialog("Kucing Meja", "Model tidak ditemukan di " + FbxPath + ". Pastikan file sudah di-pull.", "OK");
+            return;
+        }
+
+        Shader outlineShader = Shader.Find("MazeRivals/CatOutline");
+        if (outlineShader == null)
+        {
+            EditorUtility.DisplayDialog("Kucing Meja", "Shader MazeRivals/CatOutline belum terkompilasi. Tunggu Unity selesai lalu coba lagi.", "OK");
+            return;
+        }
+
+        if (!AssetDatabase.IsValidFolder(MatDir)) AssetDatabase.CreateFolder("Assets/Mesh/Kucing", "Materials");
+
+        // material per kucing
+        var catMats = new TableCatPresenter.CatMaterial[CatIds.Length];
+        for (int i = 0; i < CatIds.Length; i++)
+        {
+            string id = CatIds[i];
+            string path = MatDir + "/Kucing_" + id + ".mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Standard"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "kcg_tex_" + id + ".png");
+            m.SetTexture("_MainTex", tex);
+            m.SetFloat("_Glossiness", 0.1f);
+            m.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(m);
+            catMats[i] = new TableCatPresenter.CatMaterial { id = id, material = m };
+        }
+
+        string outPath = MatDir + "/Kucing_Outline.mat";
+        Material outline = AssetDatabase.LoadAssetAtPath<Material>(outPath);
+        if (outline == null)
+        {
+            outline = new Material(outlineShader);
+            AssetDatabase.CreateAsset(outline, outPath);
+        }
+        outline.shader = outlineShader;
+        EditorUtility.SetDirty(outline);
+        AssetDatabase.SaveAssets();
+
+        // bersihkan hasil sebelumnya
+        foreach (string n in new[] { "KucingMeja", "Kucing_Perch_A", "Kucing_Perch_B" })
+        {
+            GameObject old = GameObject.Find(n);
+            if (old != null) Object.DestroyImmediate(old);
+        }
+
+        Transform pivot = pivotGO.transform;
+
+        GameObject root = new GameObject("KucingMeja");
+        TableCatPresenter presenter = root.AddComponent<TableCatPresenter>();
+
+        GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
+        model.name = "Kucing";
+        model.transform.SetParent(root.transform, false);
+        model.transform.localScale = Vector3.one * 3.8f;
+
+        presenter.tablePivot = pivot;
+        presenter.animator = model.GetComponentInChildren<Animator>();
+        presenter.renderers = model.GetComponentsInChildren<Renderer>(true);
+        presenter.eyesNormal = FindChild(model.transform, "Mata_Normal");
+        presenter.eyesHappy = FindChild(model.transform, "Mata_Senang");
+        presenter.eyesPanic = FindChild(model.transform, "Mata_Panik");
+        presenter.clips = AssetDatabase.LoadAllAssetsAtPath(FbxPath).OfType<AnimationClip>()
+            .Where(c => !c.name.StartsWith("__preview__")).ToArray();
+        presenter.catMaterials = catMats;
+        presenter.outlineMaterial = outline;
+
+        // posisi awal di editor: Pemain A
+        root.transform.position = pivot.position + presenter.slotA;
+        root.transform.rotation = Quaternion.Euler(0f, -90f + presenter.yawTowardCamera, 0f);
+
+        // alas tempat kucing duduk (lantai konter sisi kiri/kanan papan)
+        BuildPerch("Kucing_Perch_A", pivot, presenter.slotA);
+        BuildPerch("Kucing_Perch_B", pivot, presenter.slotB);
+
+        // tampilkan pose normal di editor
+        if (presenter.eyesHappy != null) presenter.eyesHappy.SetActive(false);
+        if (presenter.eyesPanic != null) presenter.eyesPanic.SetActive(false);
+
+        EditorSceneManager.MarkSceneDirty(pivotGO.scene);
+        Selection.activeGameObject = root;
+        Debug.Log("Kucing Meja dipasang: " + presenter.clips.Length + " klip, " + presenter.renderers.Length
+            + " renderer. Simpan scene (Ctrl+S) lalu Play.");
+    }
+
+    static void BuildPerch(string name, Transform pivot, Vector3 slot)
+    {
+        float topY = pivot.position.y + slot.y;          // alas rata dengan dasar kucing
+        float height = Mathf.Max(0.5f, topY);            // dari lantai (y = 0)
+        GameObject perch = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        perch.name = name;
+        Object.DestroyImmediate(perch.GetComponent<Collider>());
+        perch.transform.position = new Vector3(pivot.position.x + slot.x + Mathf.Sign(slot.x) * 0.8f, topY - height * 0.5f, pivot.position.z + slot.z);
+        perch.transform.localScale = new Vector3(5.5f, height, 5.5f);
+        string path = MatDir + "/Kucing_Perch.mat";
+        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Standard")) { color = new Color(0.93f, 0.87f, 0.76f) };
+            AssetDatabase.CreateAsset(m, path);
+        }
+        perch.GetComponent<Renderer>().sharedMaterial = m;
+    }
+
+    static GameObject FindChild(Transform t, string name)
+    {
+        foreach (Transform c in t.GetComponentsInChildren<Transform>(true))
+            if (c.name == name) return c.gameObject;
+        return null;
+    }
+}
