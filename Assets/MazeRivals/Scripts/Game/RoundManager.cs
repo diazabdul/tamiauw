@@ -197,6 +197,7 @@ public class RoundManager : MonoBehaviour
         ballController.ResetSkill();
         WireInput();
         UpdateBallColor();
+        CatStageEvents.RaiseRoundStarted(_playerAIsTable);
 
         _intenseMusic = false;
         _lastTickSecond = 99;
@@ -433,6 +434,7 @@ public class RoundManager : MonoBehaviour
         _roundBallWon = true;
         Sfx.Play(SfxId.BallFinish);
         gameUI.ShowRoundOutcome(ballIsPlayerA);
+        CatStageEvents.RaiseRoundEnded(false);
         EndRound();
     }
 
@@ -456,6 +458,7 @@ public class RoundManager : MonoBehaviour
 
             _roundBallWon = false;
             gameUI.ShowRoundOutcome(tableIsPlayerA);
+            CatStageEvents.RaiseRoundEnded(true);
             EndRound();
         }
         else
@@ -463,6 +466,7 @@ public class RoundManager : MonoBehaviour
             Sfx.Play(SfxId.LifeLost);
             Debug.Log("Bola jatuh! Sisa nyawa: " + _livesRemaining);
             gameUI.FlashExpression(!_playerAIsTable, CatExpression.Panic, 1.2f);
+            CatStageEvents.RaiseBallFell();
             ballController.Inject(null);
             ballController.PlaceAtRest(_ballStartPlane);
 
@@ -481,6 +485,7 @@ public class RoundManager : MonoBehaviour
 
         _roundBallWon = false;
         gameUI.ShowRoundOutcome(tableIsPlayerA);
+        CatStageEvents.RaiseRoundEnded(true);
         EndRound();
     }
 
