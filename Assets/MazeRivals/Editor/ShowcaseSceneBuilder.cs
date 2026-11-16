@@ -61,9 +61,34 @@ public static class ShowcaseSceneBuilder
         ballGO.transform.localScale = Vector3.one;
         ballGO.GetComponent<Renderer>().sharedMaterial = ColorMat("Showcase_Bola", new Color(1f, 0.55f, 0.2f));
 
+        BuildKitchenEnv(pivot, "Lingkungan");
+
+        // ---- kucing ----
+        TableCatPresenter cat = CatStageBuilder.InstallCat(pivot, false);
+        if (cat == null) return;
+        cat.lookTargetOverride = ballGO.transform;
+
+        TableCatPresenter ballCat = CatStageBuilder.InstallCat(pivot, false, true);
+        if (ballCat != null) ballCat.lookTargetOverride = ballGO.transform;
+
+        var driver = new GameObject("ShowcaseDriver").AddComponent<ShowcaseDriver>();
+        driver.pivot = pivot;
+        driver.ball = ballGO.transform;
+        driver.cat = cat;
+        driver.ballCat = ballCat;
+
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
+        Selection.activeGameObject = cat.gameObject;
+        Debug.Log("Scene showcase dibuat: " + ScenePath + ". Tekan Play. Tombol: 1-6 pose, Q/E/W miring papan, C ganti kucing, S ganti sisi, B bola.");
+    }
+
+    // Konter, backsplash, dan props dapur di sekitar papan. Dipakai scene showcase dan integrasi level.
+    public static Transform BuildKitchenEnv(Transform pivot, string rootName)
+    {
         // ---- konter, backsplash, props ----
         float y = pivot.position.y - 0.3f;   // permukaan konter
-        var env = new GameObject("Lingkungan").transform;
+        var env = new GameObject(rootName).transform;
 
         Box("Kabinet_Bawah", env, new Vector3(0, y - 1.6f, 0), new Vector3(28f, 3f, 24f), new Color(0.2f, 0.15f, 0.12f));
 
@@ -106,25 +131,7 @@ public static class ShowcaseSceneBuilder
         Place(d4 + "ktr_prop_susu_tumpah.fbx", env, new Vector3(1.5f, y, 10.2f), 0f, 1f);
         var panci = Place(d4 + "ktr_prop_panci.fbx", env, new Vector3(8f, y, 10.2f), 0f, 1f);
         if (panci != null) panci.AddComponent<PotSteam>();
-
-        // ---- kucing ----
-        TableCatPresenter cat = CatStageBuilder.InstallCat(pivot, false);
-        if (cat == null) return;
-        cat.lookTargetOverride = ballGO.transform;
-
-        TableCatPresenter ballCat = CatStageBuilder.InstallCat(pivot, false, true);
-        if (ballCat != null) ballCat.lookTargetOverride = ballGO.transform;
-
-        var driver = new GameObject("ShowcaseDriver").AddComponent<ShowcaseDriver>();
-        driver.pivot = pivot;
-        driver.ball = ballGO.transform;
-        driver.cat = cat;
-        driver.ballCat = ballCat;
-
-        AssetDatabase.SaveAssets();
-        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
-        Selection.activeGameObject = cat.gameObject;
-        Debug.Log("Scene showcase dibuat: " + ScenePath + ". Tekan Play. Tombol: 1-6 pose, Q/E/W miring papan, C ganti kucing, S ganti sisi, B bola.");
+        return env;
     }
 
     static Transform Box(string name, Transform parent, Vector3 pos, Vector3 size, Color c)
