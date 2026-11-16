@@ -97,24 +97,27 @@ public static class ShowcaseSceneBuilder
         for (int x = -24; x <= 24; x += 4)
         {
             var bs = Place(KonterDir + "Batch2_Lingkungan/ktr_env_backsplash.fbx", env, new Vector3(x, y, -10.5f), 0f, 1f);
-            if (bs != null) bs.transform.localScale = new Vector3(1f, 0.5f, 1f);   // backsplash setengah tinggi (2), sisanya dinding krem
+            if (bs != null) bs.transform.localScale = new Vector3(1f, 0.75f, 1f);   // backsplash setengah tinggi (2), sisanya dinding krem
         }
         // dinding krem di atas backsplash (latar belakang: hangat, pudar)
-        Transform wall = Box("Dinding_Krem", env, new Vector3(0, y + 2f + 3f, -10.75f), new Vector3(60f, 6f, 0.3f), WallCream);
+        Transform wall = Box("Dinding_Krem", env, new Vector3(0, y + 3f + 3.5f, -10.75f), new Vector3(60f, 7f, 0.3f), WallCream);
         wall.GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_DindingKrem", new Color(0.88f, 0.8f, 0.66f));   // tanpa pencahayaan, supaya tidak gelap karena menghadap samping
-        // jendela (cahaya lembut) di dinding kiri
-        Transform frame = Box("Jendela_Bingkai", env, new Vector3(-13f, y + 4.6f, -10.55f), new Vector3(5.6f, 3.4f, 0.2f), new Color(0.95f, 0.92f, 0.85f));
-        frame.GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_JendelaBingkai", new Color(0.92f, 0.88f, 0.78f));
-        Transform glass = Box("Jendela_Kaca", env, new Vector3(-13f, y + 4.6f, -10.42f), new Vector3(5f, 2.8f, 0.1f), new Color(0.8f, 0.9f, 0.95f));
-        glass.GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_JendelaKaca", new Color(0.78f, 0.9f, 0.96f));
-        Box("Jendela_Palang", env, new Vector3(-13f, y + 4.6f, -10.36f), new Vector3(0.22f, 2.8f, 0.1f), new Color(0.92f, 0.88f, 0.78f)).GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_JendelaBingkai", new Color(0.92f, 0.88f, 0.78f));
-        // rak gantung kayu di dinding kanan, berisi toples
-        Box("Rak_Gantung", env, new Vector3(13.5f, y + 3.6f, -10.2f), new Vector3(9f, 0.25f, 0.9f), new Color(0.6f, 0.42f, 0.26f));
+        // jendela besar (skala dapur sungguhan relatif terhadap kucing: sekitar 1,2 m) di dinding kiri, ditambah tirai
+        Color frameC = new Color(0.92f, 0.88f, 0.78f);
+        Box("Jendela_Bingkai", env, new Vector3(-11f, y + 6.3f, -10.55f), new Vector3(10.4f, 6.2f, 0.2f), frameC).GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_JendelaBingkai", frameC);
+        Box("Jendela_Kaca", env, new Vector3(-11f, y + 6.3f, -10.42f), new Vector3(9.4f, 5.2f, 0.1f), new Color(0.78f, 0.9f, 0.96f)).GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_JendelaKaca", new Color(0.78f, 0.9f, 0.96f));
+        Box("Jendela_PalangV", env, new Vector3(-11f, y + 6.3f, -10.36f), new Vector3(0.35f, 5.2f, 0.1f), frameC).GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_JendelaBingkai", frameC);
+        Box("Jendela_PalangH", env, new Vector3(-11f, y + 6.3f, -10.35f), new Vector3(9.4f, 0.35f, 0.1f), frameC).GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_JendelaBingkai", frameC);
+        Color curtainC = new Color(0.9f, 0.55f, 0.55f);
+        foreach (float cx in new[] { -16.6f, -5.4f })
+            Box("Jendela_Tirai", env, new Vector3(cx, y + 6.3f, -10.3f), new Vector3(1.8f, 6.6f, 0.2f), curtainC).GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_Tirai", curtainC);
+        // rak gantung kayu di dinding kanan, berisi toples besar
+        Box("Rak_Gantung", env, new Vector3(13.5f, y + 5.1f, -10.2f), new Vector3(12f, 0.35f, 1.2f), new Color(0.6f, 0.42f, 0.26f));
         for (int i = 0; i < 4; i++)
-            Place(KonterDir + "Batch3_Dekorasi/ktr_prop_toples.fbx", env, new Vector3(10.5f + i * 1.9f, y + 3.72f, -10.1f), 0f, 0.8f);
+            Place(KonterDir + "Batch3_Dekorasi/ktr_prop_toples.fbx", env, new Vector3(9.3f + i * 2.8f, y + 5.3f, -10.1f), 0f, 1.4f);
         // lampu gantung
-        Box("Lampu_Kabel", env, new Vector3(1f, y + 6.6f, -9.2f), new Vector3(0.06f, 3.6f, 0.06f), new Color(0.2f, 0.2f, 0.2f));
-        Transform lamp = Box("Lampu", env, new Vector3(1f, y + 4.6f, -9.2f), new Vector3(1.5f, 0.7f, 1.5f), new Color(1f, 0.86f, 0.5f));
+        Box("Lampu_Kabel", env, new Vector3(1f, y + 8.4f, -9.2f), new Vector3(0.08f, 4.8f, 0.08f), new Color(0.2f, 0.2f, 0.2f));
+        Transform lamp = Box("Lampu", env, new Vector3(1f, y + 5.9f, -9.2f), new Vector3(2.6f, 1.2f, 2.6f), new Color(1f, 0.86f, 0.5f));
         lamp.GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_Lampu", new Color(1f, 0.84f, 0.5f));
         // lantai sumur di bawah papan (di bawah sudut miring maksimum), lebih gelap supaya terbaca sebagai kedalaman
         for (int x = -10; x <= 10; x += 4)
@@ -136,11 +139,11 @@ public static class ShowcaseSceneBuilder
         string d3 = KonterDir + "Batch3_Dekorasi/";
         // dua klaster props belakang, sisanya sengaja kosong (aturan 70/30)
         // klaster kiri: toples, spons, piring
-        Place(d3 + "ktr_prop_toples.fbx", env, new Vector3(-10f, y, -9.6f), 0f, 1f);
-        Place(d3 + "ktr_prop_spons.fbx", env, new Vector3(-12.2f, y, -9.4f), 12f, 1f);
+        Place(d3 + "ktr_prop_toples.fbx", env, new Vector3(-10f, y, -10.0f), 0f, 1.3f);
+        Place(d3 + "ktr_prop_spons.fbx", env, new Vector3(-12.6f, y, -9.9f), 12f, 1.3f);
         Place("Assets/Mesh/Piring.fbx", env, new Vector3(-7.4f, y, -9.4f), 0f, 0.45f);
         // klaster kanan: botol saus, tomat, telur, cangkir
-        Place(d3 + "ktr_prop_botol_saus.fbx", env, new Vector3(9.5f, y, -9.6f), 0f, 1f);
+        Place(d3 + "ktr_prop_botol_saus.fbx", env, new Vector3(9.5f, y, -10.0f), 0f, 1.4f);
         Place(d3 + "ktr_prop_tomat.fbx", env, new Vector3(11.4f, y, -9.5f), 0f, 1f);
         Place(d3 + "ktr_prop_telur.fbx", env, new Vector3(12.4f, y, -9.2f), 20f, 1f);
         Place("Assets/Mesh/Cangkir.fbx", env, new Vector3(7.4f, y, -9.4f), 0f, 0.55f);
@@ -153,7 +156,7 @@ public static class ShowcaseSceneBuilder
 
         // ---- props dapur baru (Batch4) ----
         string d4 = KonterDir + "Batch4_Dapur/";
-        Place(d4 + "ktr_prop_rak_perkakas.fbx", env, new Vector3(-14f, y + 0.4f, -10.4f), 0f, 0.5f);
+        Place(d4 + "ktr_prop_rak_perkakas.fbx", env, new Vector3(-3f, y + 2.4f, -10.4f), 0f, 0.8f);
         Place(d4 + "ktr_prop_keranjang.fbx", env, new Vector3(16.5f, y, 10.8f), 0f, 0.6f, null, new Color(0.97f, 0.59f, 0.24f));
         Place(d4 + "ktr_prop_keranjang.fbx", env, new Vector3(-16.5f, y, 10.8f), 180f, 0.6f, null, new Color(0.47f, 0.59f, 0.9f));
         Place(d3 + "ktr_prop_toples.fbx", env, new Vector3(-10f, y, 10.2f), 0f, 1.5f, d4 + "ktr_prop_toples_teri.png");
