@@ -117,6 +117,9 @@ public static class CatStageBuilder
         fx.model = model.transform;
         fx.ballCat = ballCat;
         if (ballCat) presenter.scarf = model.AddComponent<CatScarf>();
+        RoleMarker rm = root.AddComponent<RoleMarker>();
+        rm.isBall = ballCat;
+        presenter.marker = rm;
         presenter.outlineMaterial = outline;
 
         // posisi awal di editor: Pemain A

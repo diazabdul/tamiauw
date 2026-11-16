@@ -35,6 +35,7 @@ public class TableCatPresenter : MonoBehaviour
     [Tooltip("Kucing pemain BOLA: duduk di sisi seberang kucing meja, tidak ikut gerak papan, menonton bola, memakai syal warna bola.")]
     public bool isBallCat;
     public CatScarf scarf;
+    public RoleMarker marker;
 
     [Header("Penempatan (relatif terhadap MejaPivot)")]
     [Tooltip("Posisi kucing Pemain A (sisi panel kiri layar = +X). Y relatif terhadap pivot meja.")]
@@ -181,7 +182,12 @@ public class TableCatPresenter : MonoBehaviour
 
         ApplySide(playerAIsTable);
         ApplyCat(cat);
-        if (isBallCat && scarf != null && cat != null) scarf.SetColor(cat.accentColor);
+        if (isBallCat && cat != null)
+        {
+            if (scarf != null) scarf.SetColor(cat.accentColor);
+            if (marker != null) marker.SetColor(cat.accentColor);
+        }
+        if (marker != null) marker.ShowRole();
         SetOverride(Pose.Idle, 0f);
         gameObject.SetActive(true);
     }
