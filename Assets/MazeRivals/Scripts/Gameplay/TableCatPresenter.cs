@@ -104,6 +104,11 @@ public class TableCatPresenter : MonoBehaviour
     void Awake()
     {
         if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (animator == null && transform.childCount > 0)
+        {
+            Debug.LogWarning("TableCatPresenter: Animator tidak ada, dibuat otomatis di " + transform.GetChild(0).name);
+            animator = transform.GetChild(0).gameObject.AddComponent<Animator>();
+        }
         if (animator != null) animator.applyRootMotion = false;
         BuildGraph();
         CacheBones();
