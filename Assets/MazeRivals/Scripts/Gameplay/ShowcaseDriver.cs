@@ -42,6 +42,7 @@ public class ShowcaseDriver : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.E)) _targetRoll = 9f;
         if (Input.GetKeyDown(KeyCode.W)) _targetRoll = 0f;
         if (Input.GetKeyDown(KeyCode.B)) _ballMove = !_ballMove;
+        if (Input.GetKeyDown(KeyCode.T)) Time.timeScale = Time.timeScale < 0.5f ? 1f : 0.1f;
         if (Input.GetKeyDown(KeyCode.C))
         {
             _catIdx = (_catIdx + 1) % CatIds.Length;
@@ -87,6 +88,8 @@ public class ShowcaseDriver : MonoBehaviour
         if (fx != null) fx.Play(kind);
     }
 
+    void OnDisable() { Time.timeScale = 1f; }
+
     void OnGUI()
     {
         GUI.Box(new Rect(10, 10, 330, 170), "Showcase Kucing");
@@ -94,7 +97,7 @@ public class ShowcaseDriver : MonoBehaviour
             "1-6  Idle/Tekan/Angkat/Guncang/Senang/Panik\n" +
             "7 Petasan   8 Oops   9 Senang kecil\n" +
             "Q / E / W  miring papan turun / naik / rata\n" +
-            "C  ganti kucing    S  ganti sisi    B  bola\n\n" +
+            "C  ganti kucing    S  ganti sisi    B  bola    T  gerak lambat\n\n" +
             "Sekarang: " + _status);
     }
 }
