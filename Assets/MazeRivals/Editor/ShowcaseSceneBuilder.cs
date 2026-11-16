@@ -74,6 +74,9 @@ public static class ShowcaseSceneBuilder
             for (float z = -8.5f; z <= 11.5f; z += 4f)
                 Place(KonterDir + "Batch2_Lingkungan/ktr_env_konter.fbx", env, new Vector3(x, y, z), 0f, 1f);
         }
+        // baris ubin depan di tengah (di bawah deretan props depan; papan tidak mencapai sini)
+        for (int x = -8; x <= 8; x += 4)
+            Place(KonterDir + "Batch2_Lingkungan/ktr_env_konter.fbx", env, new Vector3(x, y, 11.5f), 0f, 1f);
         Place(KonterDir + "Batch2_Lingkungan/ktr_env_rak_bumbu.fbx", env, new Vector3(5, y, -9.9f), 0f, 1f);
 
         string d3 = KonterDir + "Batch3_Dekorasi/";
@@ -92,6 +95,16 @@ public static class ShowcaseSceneBuilder
         Place(d3 + "ktr_prop_botol_saus.fbx", env, new Vector3(-20f, y, -6f), 0f, 1.3f);
         Place(d3 + "ktr_prop_spons.fbx", env, new Vector3(-18f, y, 9f), 15f, 1.2f);
         Place("Assets/Mesh/Mangkuk_Ikan.fbx", env, new Vector3(20f, y, 10f), 0f, 1f);
+
+        // ---- props dapur baru (Batch4) ----
+        string d4 = KonterDir + "Batch4_Dapur/";
+        Place(d4 + "ktr_prop_rak_perkakas.fbx", env, new Vector3(-14f, y + 0.4f, -10.4f), 0f, 0.5f);
+        Place(d4 + "ktr_prop_keranjang.fbx", env, new Vector3(16.5f, y, 10.8f), 0f, 0.6f, null, new Color(0.97f, 0.59f, 0.24f));
+        Place(d4 + "ktr_prop_keranjang.fbx", env, new Vector3(-16.5f, y, 10.8f), 180f, 0.6f, null, new Color(0.47f, 0.59f, 0.9f));
+        Place(d3 + "ktr_prop_toples.fbx", env, new Vector3(-10f, y, 10.2f), 0f, 1.5f, d4 + "ktr_prop_toples_teri.png");
+        Place(d4 + "ktr_prop_kain_lap.fbx", env, new Vector3(-4.5f, y, 10.2f), 8f, 1f);
+        Place(d4 + "ktr_prop_susu_tumpah.fbx", env, new Vector3(1.5f, y, 10.2f), 0f, 1f);
+        Place(d4 + "ktr_prop_panci.fbx", env, new Vector3(8f, y, 10.2f), 0f, 1f);
 
         // ---- kucing ----
         TableCatPresenter cat = CatStageBuilder.InstallCat(pivot, false);
@@ -132,7 +145,7 @@ public static class ShowcaseSceneBuilder
         return m;
     }
 
-    static void Place(string fbxPath, Transform parent, Vector3 pos, float yaw, float scale)
+    static void Place(string fbxPath, Transform parent, Vector3 pos, float yaw, float scale, string texOverride = null, Color? tint = null)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
         if (prefab == null) { Debug.LogWarning("Showcase: model tidak ada: " + fbxPath); return; }
@@ -142,18 +155,28 @@ public static class ShowcaseSceneBuilder
         go.transform.rotation = Quaternion.Euler(0, yaw, 0);
         go.transform.localScale = Vector3.one * scale;
 
-        // pakai PNG di samping FBX (jika ada) agar tekstur pasti terlihat
-        string png = Path.ChangeExtension(fbxPath, ".png");
-        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(png);
-        if (tex == null) return;
-        string mp = MatDir + "Showcase_" + Path.GetFileNameWithoutExtension(fbxPath) + ".mat";
-        var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
-        if (m == null) { m = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, mp); }
-        m.SetTexture("_MainTex", tex);
-        m.SetFloat("_Glossiness", 0.15f);
-        EditorUtility.SetDirty(m);
+        // tiap renderer memakai PNG bernama sama dengan node mesh-nya, atau PNG di samping FBX
+        string dir = Path.GetDirectoryName(fbxPath).Replace('\\', '/') + "/";
+        string baseName = Path.GetFileNameWithoutExtension(fbxPath);
         foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
         {
+            string png = texOverride;
+            if (png == null)
+            {
+                string byNode = dir + r.name + ".png";
+                png = AssetDatabase.LoadAssetAtPath<Texture2D>(byNode) != null ? byNode : dir + baseName + ".png";
+            }
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(png);
+            if (tex == null) continue;
+            bool tinted = tint.HasValue && r.name.EndsWith("Bantal");
+            string suffix = tinted ? "_" + ColorUtility.ToHtmlStringRGB(tint.Value) : "";
+            string mp = MatDir + "Showcase_" + Path.GetFileNameWithoutExtension(png) + suffix + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+            if (m == null) { m = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, mp); }
+            m.SetTexture("_MainTex", tex);
+            m.color = tinted ? tint.Value : Color.white;
+            m.SetFloat("_Glossiness", r.name.EndsWith("Genangan") ? 0.85f : 0.15f);
+            EditorUtility.SetDirty(m);
             var arr = r.sharedMaterials;
             for (int i = 0; i < arr.Length; i++) arr[i] = m;
             r.sharedMaterials = arr;
