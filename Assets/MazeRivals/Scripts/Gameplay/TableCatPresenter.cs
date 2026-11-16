@@ -30,6 +30,8 @@ public class TableCatPresenter : MonoBehaviour
     public AnimationClip[] clips;
     public CatMaterial[] catMaterials;
     public Material outlineMaterial;
+    [Tooltip("Opsional: sasaran tatapan selain BallController (dipakai scene showcase).")]
+    public Transform lookTargetOverride;
 
     [Header("Penempatan (relatif terhadap MejaPivot)")]
     [Tooltip("Posisi kucing Pemain A (sisi panel kiri layar = +X). Y relatif terhadap pivot meja.")]
@@ -90,6 +92,7 @@ public class TableCatPresenter : MonoBehaviour
     InputProvider _input;
     TableHole[] _holes;
     FinishZone _finish;
+    Transform BallTransform => lookTargetOverride != null ? lookTargetOverride : (_ball != null ? _ball.transform : null);
     float _lookYaw, _lookPitch;
     float _nextBlink = 2f, _blinkLeft;
     float _nextEar = 3f, _earT = -1f, _earSign = 1f;
@@ -198,9 +201,17 @@ public class TableCatPresenter : MonoBehaviour
         _baseYaw = (_edgeSign > 0f ? -90f : 90f) + (_edgeSign > 0f ? yawTowardCamera : -yawTowardCamera);
     }
 
-    void ApplyCat(CatDefinition cat)
+    // Dipakai scene showcase: ganti material kucing berdasarkan id (jahe, kopi, susu, awan).
+    public void ShowCat(string id) => ApplyCatId(id);
+
+    // Dipakai scene showcase: pose paksa (detik; PositiveInfinity = tetap) dan pindah sisi.
+    public void PreviewPose(Pose pose, float seconds) => SetOverride(pose, seconds);
+    public void PreviewSide(bool playerA) => ApplySide(playerA);
+
+    void ApplyCat(CatDefinition cat) => ApplyCatId(cat != null ? cat.id : (_sideA ? "jahe" : "kopi"));
+
+    void ApplyCatId(string id)
     {
-        string id = cat != null ? cat.id : (_sideA ? "jahe" : "kopi");
         Material mat = null;
         if (catMaterials != null)
         {
@@ -372,9 +383,9 @@ public class TableCatPresenter : MonoBehaviour
         if (_finish == null) _finish = FindObjectOfType<FinishZone>();
 
         bool nearHole = false, nearFinish = false;
-        if (_ball != null && _override == Pose.Idle)
+        if (BallTransform != null && _override == Pose.Idle)
         {
-            Vector3 b = _ball.transform.position;
+            Vector3 b = BallTransform.position;
             foreach (TableHole h in _holes)
             {
                 if (h == null) continue;
@@ -416,9 +427,9 @@ public class TableCatPresenter : MonoBehaviour
         if (_head == null) return;
 
         float targetYaw = 0f, targetPitch = 0f;
-        if (lookAtBall && _ball != null)
+        if (lookAtBall && BallTransform != null)
         {
-            Vector3 local = transform.InverseTransformDirection(_ball.transform.position - _head.position);
+            Vector3 local = transform.InverseTransformDirection(BallTransform.position - _head.position);
             float flat = Mathf.Sqrt(local.x * local.x + local.z * local.z);
             targetYaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -maxLookYaw, maxLookYaw);
             targetPitch = Mathf.Clamp(-Mathf.Atan2(local.y, flat) * Mathf.Rad2Deg, -maxLookPitch, maxLookPitch);

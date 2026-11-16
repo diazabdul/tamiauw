@@ -21,19 +21,28 @@ public static class CatStageBuilder
             EditorUtility.DisplayDialog("Kucing Meja", "MejaPivot tidak ditemukan. Buka scene level (mis. Level_Wastafel) dulu.", "OK");
             return;
         }
+        TableCatPresenter p = InstallCat(pivotGO.transform, true);
+        if (p == null) return;
+        EditorSceneManager.MarkSceneDirty(pivotGO.scene);
+        Selection.activeGameObject = p.gameObject;
+        Debug.Log("Kucing Meja dipasang: " + p.clips.Length + " klip, " + p.renderers.Length + " renderer. Simpan scene (Ctrl+S) lalu Play.");
+    }
 
+    // Dipakai juga oleh ShowcaseSceneBuilder. Mengembalikan null (dan menampilkan dialog) bila gagal.
+    public static TableCatPresenter InstallCat(Transform pivot, bool withPerch)
+    {
         GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(FbxPath);
         if (fbx == null)
         {
             EditorUtility.DisplayDialog("Kucing Meja", "Model tidak ditemukan di " + FbxPath + ". Pastikan file sudah di-pull.", "OK");
-            return;
+            return null;
         }
 
         Shader outlineShader = Shader.Find("MazeRivals/CatOutline");
         if (outlineShader == null)
         {
             EditorUtility.DisplayDialog("Kucing Meja", "Shader MazeRivals/CatOutline belum terkompilasi. Tunggu Unity selesai lalu coba lagi.", "OK");
-            return;
+            return null;
         }
 
         if (!AssetDatabase.IsValidFolder(MatDir)) AssetDatabase.CreateFolder("Assets/Mesh/Kucing", "Materials");
@@ -76,8 +85,6 @@ public static class CatStageBuilder
             if (old != null) Object.DestroyImmediate(old);
         }
 
-        Transform pivot = pivotGO.transform;
-
         GameObject root = new GameObject("KucingMeja");
         TableCatPresenter presenter = root.AddComponent<TableCatPresenter>();
 
@@ -103,18 +110,18 @@ public static class CatStageBuilder
         root.transform.rotation = Quaternion.Euler(0f, -90f + presenter.yawTowardCamera, 0f);
 
         // alas tempat kucing duduk (lantai konter sisi kiri/kanan papan)
-        BuildPerch("Kucing_Perch_A", pivot, presenter.slotA);
-        BuildPerch("Kucing_Perch_B", pivot, presenter.slotB);
+        if (withPerch)
+        {
+            BuildPerch("Kucing_Perch_A", pivot, presenter.slotA);
+            BuildPerch("Kucing_Perch_B", pivot, presenter.slotB);
+        }
 
         // tampilkan pose normal di editor
         if (presenter.eyesHappy != null) presenter.eyesHappy.SetActive(false);
         if (presenter.eyesPanic != null) presenter.eyesPanic.SetActive(false);
         if (presenter.eyesBlink != null) presenter.eyesBlink.SetActive(false);
 
-        EditorSceneManager.MarkSceneDirty(pivotGO.scene);
-        Selection.activeGameObject = root;
-        Debug.Log("Kucing Meja dipasang: " + presenter.clips.Length + " klip, " + presenter.renderers.Length
-            + " renderer. Simpan scene (Ctrl+S) lalu Play.");
+        return presenter;
     }
 
     // Blok konter di sisi papan: dari lantai sampai setinggi dasar kucing, mulai di luar bingkai papan (tepi luar 12,6)
