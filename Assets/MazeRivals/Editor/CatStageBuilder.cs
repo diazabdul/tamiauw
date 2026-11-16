@@ -94,7 +94,15 @@ public static class CatStageBuilder
         model.transform.localScale = Vector3.one * 5f;
 
         presenter.tablePivot = pivot;
-        presenter.animator = model.GetComponentInChildren<Animator>();
+        Animator anim = model.GetComponentInChildren<Animator>();
+        if (anim == null)
+        {
+            // FBX tanpa Animator di prefab: pasang sendiri di akar model (klip memakai jalur relatif ke akar ini)
+            anim = model.AddComponent<Animator>();
+            anim.avatar = AssetDatabase.LoadAllAssetsAtPath(FbxPath).OfType<Avatar>().FirstOrDefault();
+            Debug.LogWarning("Kucing: FBX tidak membawa Animator, ditambahkan manual. Avatar: " + (anim.avatar != null ? anim.avatar.name : "tidak ada"));
+        }
+        presenter.animator = anim;
         presenter.renderers = model.GetComponentsInChildren<Renderer>(true);
         presenter.eyesNormal = FindChild(model.transform, "Mata_Normal");
         presenter.eyesHappy = FindChild(model.transform, "Mata_Senang");
