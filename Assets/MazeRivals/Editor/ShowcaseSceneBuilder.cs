@@ -70,7 +70,7 @@ public static class ShowcaseSceneBuilder
         for (int x = -24; x <= 24; x += 4)
         {
             Place(KonterDir + "Batch2_Lingkungan/ktr_env_backsplash.fbx", env, new Vector3(x, y, -10.5f), 0f, 1f);
-            if (Mathf.Abs(x) < 13) continue;     // bagian tengah dibiarkan kosong supaya papan bisa miring
+            if (Mathf.Abs(x) < 11) continue;     // tengah dikosongkan; ubin mulai x=12 supaya kaki depan kucing (x=14) berpijak
             for (float z = -8.5f; z <= 11.5f; z += 4f)
                 Place(KonterDir + "Batch2_Lingkungan/ktr_env_konter.fbx", env, new Vector3(x, y, z), 0f, 1f);
         }
