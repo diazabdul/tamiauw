@@ -111,6 +111,8 @@ public static class CatStageBuilder
         presenter.clips = AssetDatabase.LoadAllAssetsAtPath(FbxPath).OfType<AnimationClip>()
             .Where(c => !c.name.StartsWith("__preview__")).ToArray();
         presenter.catMaterials = catMats;
+        CatFx fx = root.AddComponent<CatFx>();
+        fx.model = model.transform;
         presenter.outlineMaterial = outline;
 
         // posisi awal di editor: Pemain A
