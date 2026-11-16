@@ -122,8 +122,9 @@ public static class CatStageBuilder
         GameObject perch = GameObject.CreatePrimitive(PrimitiveType.Cube);
         perch.name = name;
         Object.DestroyImmediate(perch.GetComponent<Collider>());
-        perch.transform.position = new Vector3(pivot.position.x + slot.x + Mathf.Sign(slot.x) * 0.8f, topY - height * 0.5f, pivot.position.z + slot.z);
-        perch.transform.localScale = new Vector3(5.5f, height, 5.5f);
+        // mulai di luar bingkai papan (tepi luar 12,6) supaya tidak menembus papan saat miring
+        perch.transform.position = new Vector3(pivot.position.x + slot.x + Mathf.Sign(slot.x) * 1.3f, topY - height * 0.5f, pivot.position.z + slot.z);
+        perch.transform.localScale = new Vector3(4.4f, height, 5.5f);
         string path = MatDir + "/Kucing_Perch.mat";
         Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null)
