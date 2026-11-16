@@ -90,15 +90,18 @@ public static class ShowcaseSceneBuilder
         float y = pivot.position.y - 0.3f;   // permukaan konter
         var env = new GameObject(rootName).transform;
 
-        Box("Kabinet_Bawah", env, new Vector3(0, y - 1.6f, 0), new Vector3(28f, 3f, 24f), new Color(0.2f, 0.15f, 0.12f));
+        // kabinet di bawah dibuat jauh di bawah papan supaya papan yang miring (maks ~12 derajat, tepi turun ~2,7 unit) tidak menembusnya
+        Box("Kabinet_Bawah", env, new Vector3(0, y - 5.1f, 0), new Vector3(28f, 3f, 24f), new Color(0.2f, 0.15f, 0.12f));
 
         for (int x = -24; x <= 24; x += 4)
         {
             Place(KonterDir + "Batch2_Lingkungan/ktr_env_backsplash.fbx", env, new Vector3(x, y, -10.5f), 0f, 1f);
-            if (Mathf.Abs(x) < 11) continue;     // tengah dikosongkan; ubin mulai x=12 supaya kaki depan kucing (x=14) berpijak
-            for (float z = -8.5f; z <= 11.5f; z += 4f)
-                Place(KonterDir + "Batch2_Lingkungan/ktr_env_konter.fbx", env, new Vector3(x, y, z), 0f, 1f);
         }
+        // ubin samping mulai di luar tepi papan (12,6) supaya papan yang miring tidak menembus ubin; kaki kucing (x=14) tetap di atas ubin
+        for (int i = 0; i < 3; i++)
+            foreach (int sign in new[] { -1, 1 })
+                for (float z = -8.5f; z <= 11.5f; z += 4f)
+                    Place(KonterDir + "Batch2_Lingkungan/ktr_env_konter.fbx", env, new Vector3(sign * (14.7f + 4f * i), y, z), 0f, 1f);
         // baris ubin depan di tengah (di bawah deretan props depan; papan tidak mencapai sini)
         for (int x = -8; x <= 8; x += 4)
             Place(KonterDir + "Batch2_Lingkungan/ktr_env_konter.fbx", env, new Vector3(x, y, 11.5f), 0f, 1f);

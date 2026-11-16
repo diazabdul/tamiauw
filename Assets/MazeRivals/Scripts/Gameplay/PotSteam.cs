@@ -7,8 +7,8 @@ using UnityEngine;
 public class PotSteam : MonoBehaviour
 {
     public Vector3 localOffset = new Vector3(0f, 2.4f, 0f);
-    public float normalRate = 7f;
-    public float panicRate = 22f;
+    public float normalRate = 4f;
+    public float panicRate = 12f;
     public float panicDuration = 2.5f;
 
     ParticleSystem ps;
@@ -44,9 +44,9 @@ public class PotSteam : MonoBehaviour
         main.playOnAwake = false;
         main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.0f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 2.4f);
-        main.startSize = new ParticleSystem.MinMaxCurve(1.6f, 2.4f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.3f);
         main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-        main.startColor = new Color(0.78f, 0.84f, 0.93f, 1f);
+        main.startColor = new Color(0.78f, 0.84f, 0.93f, 0.7f);
         main.maxParticles = 80;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         var em = ps.emission; em.rateOverTime = normalRate;
