@@ -15,6 +15,8 @@ public class CatFx : MonoBehaviour
     public Vector3 bubbleOffset = new Vector3(4.2f, 6.0f, 0f);   // x = jarak ke arah tengah papan
     public float bubbleSize = 1.9f;
     public bool listenToEvents = true;
+    [Tooltip("Kucing bola: reaksinya kebalikan dari kucing meja.")]
+    public bool ballCat;
 
     struct Fx
     {
@@ -53,10 +55,10 @@ public class CatFx : MonoBehaviour
         TableEvents.PunishmentStarted -= OnPunishment;
     }
 
-    void OnRoundEnded(bool tableWon) => Play(tableWon ? Kind.Menang : Kind.Panik);
-    void OnBallFell() => Play(Kind.Senang);
-    void OnWarning() => Play(Kind.Waspada);
-    void OnPunishment(TablePunishment type, float duration) => Play(Kind.Panik);
+    void OnRoundEnded(bool tableWon) => Play((ballCat ? !tableWon : tableWon) ? Kind.Menang : Kind.Panik);
+    void OnBallFell() => Play(ballCat ? Kind.Panik : Kind.Senang);
+    void OnWarning() { if (!ballCat) Play(Kind.Waspada); }
+    void OnPunishment(TablePunishment type, float duration) => Play(ballCat ? Kind.Senang : Kind.Panik);
 
     public void Play(Kind kind)
     {

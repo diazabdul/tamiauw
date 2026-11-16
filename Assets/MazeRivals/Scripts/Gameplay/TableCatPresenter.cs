@@ -32,6 +32,9 @@ public class TableCatPresenter : MonoBehaviour
     public Material outlineMaterial;
     [Tooltip("Opsional: sasaran tatapan selain BallController (dipakai scene showcase).")]
     public Transform lookTargetOverride;
+    [Tooltip("Kucing pemain BOLA: duduk di sisi seberang kucing meja, tidak ikut gerak papan, menonton bola, memakai syal warna bola.")]
+    public bool isBallCat;
+    public CatScarf scarf;
 
     [Header("Penempatan (relatif terhadap MejaPivot)")]
     [Tooltip("Posisi kucing Pemain A (sisi panel kiri layar = +X). Y relatif terhadap pivot meja.")]
@@ -174,18 +177,25 @@ public class TableCatPresenter : MonoBehaviour
         GameSceneLoader loader = GameSceneLoader.Instance;
         CatDefinition cat = null;
         if (loader != null && loader.Match != null)
-            cat = loader.Match.Get(playerAIsTable).cat;
+            cat = loader.Match.Get(isBallCat ? !playerAIsTable : playerAIsTable).cat;
 
         ApplySide(playerAIsTable);
         ApplyCat(cat);
+        if (isBallCat && scarf != null && cat != null) scarf.SetColor(cat.accentColor);
         SetOverride(Pose.Idle, 0f);
         gameObject.SetActive(true);
     }
 
-    void OnRoundEnded(bool tableWon) => SetOverride(tableWon ? Pose.Senang : Pose.Panik, float.PositiveInfinity);
-    void OnBallFell() => SetOverride(Pose.Senang, 1.2f);
-    void OnWarning() => SetOverride(Pose.Guncang, 0.8f);
-    void OnPunishmentStarted(TablePunishment type, float duration) => SetOverride(Pose.Panik, duration);
+    void OnRoundEnded(bool tableWon)
+    {
+        bool happy = isBallCat ? !tableWon : tableWon;
+        SetOverride(happy ? Pose.Senang : Pose.Panik, float.PositiveInfinity);
+    }
+    // bola jatuh ke lubang: kucing meja senang, kucing bola panik
+    void OnBallFell() => SetOverride(isBallCat ? Pose.Panik : Pose.Senang, 1.2f);
+    void OnWarning() { if (!isBallCat) SetOverride(Pose.Guncang, 0.8f); }
+    // meja kena hukuman: kucing meja panik, kucing bola senang
+    void OnPunishmentStarted(TablePunishment type, float duration) => SetOverride(isBallCat ? Pose.Senang : Pose.Panik, duration);
     void OnPunishmentEnded(TablePunishment type) => SetOverride(Pose.Idle, 0f);
 
     void SetOverride(Pose pose, float seconds)
@@ -199,8 +209,10 @@ public class TableCatPresenter : MonoBehaviour
 
     void ApplySide(bool playerA)
     {
-        _sideA = playerA;
-        _slot = playerA ? slotA : slotB;
+        // kucing bola selalu di sisi seberang kucing meja
+        bool useA = isBallCat ? !playerA : playerA;
+        _sideA = useA;
+        _slot = useA ? slotA : slotB;
         _edgeSign = _slot.x >= 0f ? 1f : -1f;
         // Model menghadap +Z. Menghadap tengah papan = menghadap -X (dari sisi +X) atau +X, lalu diputar ke kamera.
         _baseYaw = (_edgeSign > 0f ? -90f : 90f) + (_edgeSign > 0f ? yawTowardCamera : -yawTowardCamera);
@@ -311,7 +323,7 @@ public class TableCatPresenter : MonoBehaviour
         if (!_graphReady || tablePivot == null) return;
 
         float dt = Time.deltaTime;
-        float d = EdgeDeltaFromInput(EdgeDelta());
+        float d = isBallCat ? 0f : EdgeDeltaFromInput(EdgeDelta());
 
         if (_override != Pose.Idle && !float.IsPositiveInfinity(_overrideTimer))
         {
@@ -331,7 +343,8 @@ public class TableCatPresenter : MonoBehaviour
             float cemas = _nearFinish ? 0.7f : 0f;
             target[(int)Pose.Tekan] = tekan * (1f - cemas);
             target[(int)Pose.Angkat] = angkat * (1f - cemas);
-            target[(int)Pose.Panik] = cemas;
+            // dekat finish: kucing meja cemas, kucing bola bersemangat
+            target[(int)(isBallCat ? Pose.Senang : Pose.Panik)] = cemas;
             target[(int)Pose.Idle] = Mathf.Max(0f, 1f - tekan - angkat - cemas);
         }
 
@@ -364,7 +377,7 @@ public class TableCatPresenter : MonoBehaviour
         if (tablePivot == null) return;
 
         float dt = Time.deltaTime;
-        float d = EdgeDelta();
+        float d = isBallCat ? 0f : EdgeDelta();
 
         transform.position = tablePivot.position + _slot + Vector3.up * (d * followY);
         float lean = Mathf.Clamp(-d * leanPerUnit, -10f, 10f);

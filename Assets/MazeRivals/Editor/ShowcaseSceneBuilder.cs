@@ -112,10 +112,14 @@ public static class ShowcaseSceneBuilder
         if (cat == null) return;
         cat.lookTargetOverride = ballGO.transform;
 
+        TableCatPresenter ballCat = CatStageBuilder.InstallCat(pivot, false, true);
+        if (ballCat != null) ballCat.lookTargetOverride = ballGO.transform;
+
         var driver = new GameObject("ShowcaseDriver").AddComponent<ShowcaseDriver>();
         driver.pivot = pivot;
         driver.ball = ballGO.transform;
         driver.cat = cat;
+        driver.ballCat = ballCat;
 
         AssetDatabase.SaveAssets();
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);

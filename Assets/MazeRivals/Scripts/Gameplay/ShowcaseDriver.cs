@@ -7,6 +7,7 @@ public class ShowcaseDriver : MonoBehaviour
     public Transform pivot;
     public Transform ball;
     public TableCatPresenter cat;
+    public TableCatPresenter ballCat;
 
     static readonly string[] CatIds = { "jahe", "kopi", "susu", "awan" };
     int _catIdx;
@@ -47,6 +48,7 @@ public class ShowcaseDriver : MonoBehaviour
         {
             _catIdx = (_catIdx + 1) % CatIds.Length;
             if (cat != null) cat.ShowCat(CatIds[_catIdx]);
+            if (ballCat != null) ballCat.ShowCat(CatIds[(_catIdx + 1) % CatIds.Length]);
         }
         if (Input.GetKeyDown(KeyCode.S))
         {
@@ -55,6 +57,11 @@ public class ShowcaseDriver : MonoBehaviour
             {
                 cat.PreviewSide(_sideA);
                 cat.PreviewPose(TableCatPresenter.Pose.Idle, 0f);
+            }
+            if (ballCat != null)
+            {
+                ballCat.PreviewSide(_sideA);
+                ballCat.PreviewPose(TableCatPresenter.Pose.Idle, 0f);
             }
         }
 
@@ -71,9 +78,20 @@ public class ShowcaseDriver : MonoBehaviour
         _status = CatIds[_catIdx] + ", sisi " + (_sideA ? "A (kanan layar)" : "B (kiri layar)");
     }
 
+    // Tombol 1-6 memaksa pose kucing meja; kucing bola ikut bereaksi kebalikannya (senang <-> panik).
     void Force(TableCatPresenter.Pose pose, float seconds, string name)
     {
         if (cat != null) cat.PreviewPose(pose, seconds);
+        if (ballCat != null)
+        {
+            var bp = pose == TableCatPresenter.Pose.Senang ? TableCatPresenter.Pose.Panik
+                   : pose == TableCatPresenter.Pose.Panik ? TableCatPresenter.Pose.Senang
+                   : TableCatPresenter.Pose.Idle;
+            ballCat.PreviewPose(bp, bp == TableCatPresenter.Pose.Idle ? 0f : seconds);
+            CatFx bfx = ballCat.GetComponent<CatFx>();
+            if (bfx != null && bp == TableCatPresenter.Pose.Senang) bfx.Play(CatFx.Kind.Menang);
+            if (bfx != null && bp == TableCatPresenter.Pose.Panik) bfx.Play(CatFx.Kind.Oops);
+        }
         switch (pose)
         {
             case TableCatPresenter.Pose.Guncang: Fx(CatFx.Kind.Waspada); break;
