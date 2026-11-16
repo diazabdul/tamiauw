@@ -26,15 +26,16 @@ public class TableCatPresenter : MonoBehaviour
     public GameObject eyesNormal;
     public GameObject eyesHappy;
     public GameObject eyesPanic;
+    public GameObject eyesBlink;
     public AnimationClip[] clips;
     public CatMaterial[] catMaterials;
     public Material outlineMaterial;
 
     [Header("Penempatan (relatif terhadap MejaPivot)")]
     [Tooltip("Posisi kucing Pemain A (sisi panel kiri layar = +X). Y relatif terhadap pivot meja.")]
-    public Vector3 slotA = new Vector3(13.9f, -0.2f, 3.5f);
+    public Vector3 slotA = new Vector3(14f, -0.2f, 6f);
     [Tooltip("Posisi kucing Pemain B (sisi panel kanan layar = -X).")]
-    public Vector3 slotB = new Vector3(-13.9f, -0.2f, 3.5f);
+    public Vector3 slotB = new Vector3(-14f, -0.2f, 6f);
     [Tooltip("Seberapa jauh kucing menghadap kamera (derajat) dari menghadap tengah papan.")]
     public float yawTowardCamera = 30f;
     [Tooltip("Jarak tepi papan dari pusat, dipakai untuk membaca naik-turunnya tepi.")]
@@ -48,6 +49,21 @@ public class TableCatPresenter : MonoBehaviour
     [Tooltip("Naik-turun tepi (unit) yang dianggap penuh untuk pose Tekan/Angkat.")]
     public float fullEdgeDelta = 1.8f;
     public float blendSpeed = 9f;
+
+    [Header("Hidup")]
+    [Tooltip("Kepala mengikuti bola.")]
+    public bool lookAtBall = true;
+    public float maxLookYaw = 55f;
+    public float maxLookPitch = 25f;
+    public float lookSpeed = 7f;
+    [Tooltip("Badan ikut berputar sebagian dari arah tatapan (0..1).")]
+    [Range(0f, 0.5f)] public float bodyTurn = 0.2f;
+    [Tooltip("Sudut miring maksimum meja (derajat) untuk menebak gerak tepi papan dari input.")]
+    public float assumedMaxTilt = 12f;
+    [Tooltip("Jarak bola ke lubang (unit) yang membuat kucing tegang.")]
+    public float holeAlertDistance = 2.4f;
+    [Tooltip("Jarak bola ke finish (unit) yang membuat kucing cemas.")]
+    public float finishAlertDistance = 3.5f;
 
     static readonly string[] PoseNames = { "Idle", "Tekan", "Angkat", "Guncang", "Senang", "Panik" };
     const int PoseCount = 6;
@@ -67,11 +83,43 @@ public class TableCatPresenter : MonoBehaviour
     float _edgeSign = 1f;
     bool _graphReady;
 
+    // bagian "hidup"
+    Transform _head, _body, _tail2, _earL, _earR;
+    Vector3 _bodyScale = Vector3.one;
+    BallController _ball;
+    InputProvider _input;
+    TableHole[] _holes;
+    FinishZone _finish;
+    float _lookYaw, _lookPitch;
+    float _nextBlink = 2f, _blinkLeft;
+    float _nextEar = 3f, _earT = -1f, _earSign = 1f;
+    float _nextTail = 4f, _tailT = -1f, _tailSign = 1f;
+    float _scanTimer;
+    bool _nearHole, _nearFinish;
+    int _eyeMode;   // 0 normal, 1 senang, 2 lebar
+
     void Awake()
     {
         if (animator == null) animator = GetComponentInChildren<Animator>();
         if (animator != null) animator.applyRootMotion = false;
         BuildGraph();
+        CacheBones();
+    }
+
+    void CacheBones()
+    {
+        foreach (Transform t in GetComponentsInChildren<Transform>(true))
+        {
+            switch (t.name)
+            {
+                case "Kepala": _head = t; break;
+                case "Badan": _body = t; break;
+                case "Ekor_2": _tail2 = t; break;
+                case "Telinga_Kiri": _earL = t; break;
+                case "Telinga_Kanan": _earR = t; break;
+            }
+        }
+        if (_body != null) _bodyScale = _body.localScale;
     }
 
     void Start()
@@ -174,11 +222,19 @@ public class TableCatPresenter : MonoBehaviour
 
     void SetEyes(Pose pose)
     {
-        bool happy = pose == Pose.Senang;
-        bool panic = pose == Pose.Panik;
-        if (eyesNormal != null) eyesNormal.SetActive(!happy && !panic);
-        if (eyesHappy != null) eyesHappy.SetActive(happy);
-        if (eyesPanic != null) eyesPanic.SetActive(panic);
+        _eyeMode = pose == Pose.Senang ? 1 : (pose == Pose.Panik ? 2 : 0);
+        RefreshEyes();
+    }
+
+    void RefreshEyes()
+    {
+        int mode = _eyeMode;
+        if (mode == 0 && (_nearHole || _nearFinish)) mode = 2;
+        bool blink = mode == 0 && _blinkLeft > 0f && eyesBlink != null;
+        if (eyesNormal != null) eyesNormal.SetActive(mode == 0 && !blink);
+        if (eyesBlink != null) eyesBlink.SetActive(blink);
+        if (eyesHappy != null) eyesHappy.SetActive(mode == 1);
+        if (eyesPanic != null) eyesPanic.SetActive(mode == 2);
     }
 
     // ---------------- animasi ----------------
@@ -220,28 +276,33 @@ public class TableCatPresenter : MonoBehaviour
         return tablePivot.TransformPoint(local).y - tablePivot.position.y;
     }
 
-    void LateUpdate()
+    // Tebakan naik-turun tepi papan dari input pemain (mendahului gerak papan yang tertunda).
+    float EdgeDeltaFromInput(float fallback)
     {
-        if (tablePivot == null) return;
+        if (_input == null) _input = FindObjectOfType<InputProvider>();
+        if (_input == null) return fallback;
+        ITableInput table = _input.TableInput;
+        if (table == null) return fallback;
+        Vector2 tilt = table.Tilt;
+        float dIn = _edgeSign * boardEdgeX * Mathf.Sin(tilt.x * assumedMaxTilt * Mathf.Deg2Rad)
+                  + _slot.z * Mathf.Sin(tilt.y * assumedMaxTilt * Mathf.Deg2Rad);
+        return Mathf.Abs(dIn) > Mathf.Abs(fallback) ? dIn : fallback;
+    }
+
+    // Dievaluasi sebelum animasi dihitung Unity pada frame ini.
+    void Update()
+    {
+        if (!_graphReady || tablePivot == null) return;
 
         float dt = Time.deltaTime;
-        float d = EdgeDelta();
+        float d = EdgeDeltaFromInput(EdgeDelta());
 
-        // posisi dan condong
-        transform.position = tablePivot.position + _slot + Vector3.up * (d * followY);
-        float lean = Mathf.Clamp(-d * leanPerUnit, -10f, 10f);
-        transform.rotation = Quaternion.Euler(lean, _baseYaw, 0f);
-
-        if (!_graphReady) return;
-
-        // timer override
         if (_override != Pose.Idle && !float.IsPositiveInfinity(_overrideTimer))
         {
             _overrideTimer -= dt;
             if (_overrideTimer <= 0f) SetOverride(Pose.Idle, 0f);
         }
 
-        // bobot target
         float[] target = new float[PoseCount];
         if (_override != Pose.Idle)
         {
@@ -251,9 +312,11 @@ public class TableCatPresenter : MonoBehaviour
         {
             float tekan = Mathf.Clamp01(-d / fullEdgeDelta);
             float angkat = Mathf.Clamp01(d / fullEdgeDelta);
-            target[(int)Pose.Tekan] = tekan;
-            target[(int)Pose.Angkat] = angkat;
-            target[(int)Pose.Idle] = Mathf.Max(0f, 1f - tekan - angkat);
+            float cemas = _nearFinish ? 0.7f : 0f;
+            target[(int)Pose.Tekan] = tekan * (1f - cemas);
+            target[(int)Pose.Angkat] = angkat * (1f - cemas);
+            target[(int)Pose.Panik] = cemas;
+            target[(int)Pose.Idle] = Mathf.Max(0f, 1f - tekan - angkat - cemas);
         }
 
         float k = Mathf.Clamp01(dt * blendSpeed);
@@ -273,6 +336,142 @@ public class TableCatPresenter : MonoBehaviour
             AnimationClip c = _playables[p].GetAnimationClip();
             float len = Mathf.Max(0.01f, c.length);
             _playables[p].SetTime(_clock % len);
+        }
+
+        ScanBall(dt);
+        TickBlink(dt);
+    }
+
+    // Setelah animasi: posisi di tepi papan, lalu gerak prosedural di atas pose animasi.
+    void LateUpdate()
+    {
+        if (tablePivot == null) return;
+
+        float dt = Time.deltaTime;
+        float d = EdgeDelta();
+
+        transform.position = tablePivot.position + _slot + Vector3.up * (d * followY);
+        float lean = Mathf.Clamp(-d * leanPerUnit, -10f, 10f);
+        transform.rotation = Quaternion.Euler(lean, _baseYaw + _lookYaw * bodyTurn, 0f);
+
+        ApplyLook(dt);
+        ApplyBreath();
+        ApplyTwitches(dt);
+    }
+
+    // ---------------- hidup: tatapan, napas, kedip, telinga, ekor ----------------
+
+    void ScanBall(float dt)
+    {
+        _scanTimer -= dt;
+        if (_scanTimer > 0f) return;
+        _scanTimer = 0.1f;
+
+        if (_ball == null) _ball = FindObjectOfType<BallController>();
+        if (_holes == null || _holes.Length == 0) _holes = FindObjectsOfType<TableHole>();
+        if (_finish == null) _finish = FindObjectOfType<FinishZone>();
+
+        bool nearHole = false, nearFinish = false;
+        if (_ball != null && _override == Pose.Idle)
+        {
+            Vector3 b = _ball.transform.position;
+            foreach (TableHole h in _holes)
+            {
+                if (h == null) continue;
+                Vector3 hp = h.transform.position;
+                if (Mathf.Sqrt((hp.x - b.x) * (hp.x - b.x) + (hp.z - b.z) * (hp.z - b.z)) < holeAlertDistance + h.radius) { nearHole = true; break; }
+            }
+            if (_finish != null)
+            {
+                Vector3 fp = _finish.transform.position;
+                nearFinish = Mathf.Sqrt((fp.x - b.x) * (fp.x - b.x) + (fp.z - b.z) * (fp.z - b.z)) < finishAlertDistance;
+            }
+        }
+        if (nearHole != _nearHole || nearFinish != _nearFinish)
+        {
+            _nearHole = nearHole;
+            _nearFinish = nearFinish;
+            RefreshEyes();
+        }
+    }
+
+    void TickBlink(float dt)
+    {
+        if (_blinkLeft > 0f)
+        {
+            _blinkLeft -= dt;
+            if (_blinkLeft <= 0f) RefreshEyes();
+        }
+        _nextBlink -= dt;
+        if (_nextBlink <= 0f)
+        {
+            _nextBlink = UnityEngine.Random.Range(2.5f, 5.5f);
+            _blinkLeft = 0.12f;
+            RefreshEyes();
+        }
+    }
+
+    void ApplyLook(float dt)
+    {
+        if (_head == null) return;
+
+        float targetYaw = 0f, targetPitch = 0f;
+        if (lookAtBall && _ball != null)
+        {
+            Vector3 local = transform.InverseTransformDirection(_ball.transform.position - _head.position);
+            float flat = Mathf.Sqrt(local.x * local.x + local.z * local.z);
+            targetYaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -maxLookYaw, maxLookYaw);
+            targetPitch = Mathf.Clamp(-Mathf.Atan2(local.y, flat) * Mathf.Rad2Deg, -maxLookPitch, maxLookPitch);
+        }
+        float k = 1f - Mathf.Exp(-lookSpeed * dt);
+        _lookYaw = Mathf.Lerp(_lookYaw, targetYaw, k);
+        _lookPitch = Mathf.Lerp(_lookPitch, targetPitch, k);
+
+        Vector3 facing = transform.rotation * Quaternion.Euler(_lookPitch, _lookYaw, 0f) * Vector3.forward;
+        Quaternion delta = Quaternion.FromToRotation(transform.forward, facing);
+        _head.rotation = delta * _head.rotation;
+    }
+
+    void ApplyBreath()
+    {
+        if (_body == null) return;
+        float s = Mathf.Sin(Time.time * 2.2f);
+        _body.localScale = new Vector3(_bodyScale.x * (1f + 0.012f * s), _bodyScale.y * (1f + 0.02f * s), _bodyScale.z * (1f + 0.012f * s));
+    }
+
+    void ApplyTwitches(float dt)
+    {
+        // telinga berkedut acak
+        _nextEar -= dt;
+        if (_nextEar <= 0f)
+        {
+            _nextEar = UnityEngine.Random.Range(3f, 7f);
+            _earT = 0f;
+            _earSign = UnityEngine.Random.value < 0.5f ? 1f : -1f;
+        }
+        if (_earT >= 0f)
+        {
+            _earT += dt;
+            float env = Mathf.Sin(Mathf.Clamp01(_earT / 0.25f) * Mathf.PI);
+            Transform ear = _earSign > 0f ? _earL : _earR;
+            if (ear != null) ear.localRotation = ear.localRotation * Quaternion.Euler(env * 18f, 0f, 0f);
+            if (_earT > 0.25f) _earT = -1f;
+        }
+
+        // ujung ekor menyabet acak
+        _nextTail -= dt;
+        if (_nextTail <= 0f)
+        {
+            _nextTail = UnityEngine.Random.Range(4f, 8f);
+            _tailT = 0f;
+            _tailSign = UnityEngine.Random.value < 0.5f ? 1f : -1f;
+        }
+        if (_tailT >= 0f)
+        {
+            _tailT += dt;
+            float env = Mathf.Sin(Mathf.Clamp01(_tailT / 0.6f) * Mathf.PI * 2f);
+            if (_tail2 != null) _tail2.localRotation = _tail2.localRotation * Quaternion.Euler(0f, 0f, env * 30f * _tailSign);
+            if (_tailT > 0.6f) _tailT = -1f;
         }
     }
 }

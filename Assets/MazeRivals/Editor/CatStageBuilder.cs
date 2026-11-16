@@ -84,7 +84,7 @@ public static class CatStageBuilder
         GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
         model.name = "Kucing";
         model.transform.SetParent(root.transform, false);
-        model.transform.localScale = Vector3.one * 3.8f;
+        model.transform.localScale = Vector3.one * 5f;
 
         presenter.tablePivot = pivot;
         presenter.animator = model.GetComponentInChildren<Animator>();
@@ -92,6 +92,7 @@ public static class CatStageBuilder
         presenter.eyesNormal = FindChild(model.transform, "Mata_Normal");
         presenter.eyesHappy = FindChild(model.transform, "Mata_Senang");
         presenter.eyesPanic = FindChild(model.transform, "Mata_Panik");
+        presenter.eyesBlink = FindChild(model.transform, "Mata_Kedip");
         presenter.clips = AssetDatabase.LoadAllAssetsAtPath(FbxPath).OfType<AnimationClip>()
             .Where(c => !c.name.StartsWith("__preview__")).ToArray();
         presenter.catMaterials = catMats;
@@ -108,6 +109,7 @@ public static class CatStageBuilder
         // tampilkan pose normal di editor
         if (presenter.eyesHappy != null) presenter.eyesHappy.SetActive(false);
         if (presenter.eyesPanic != null) presenter.eyesPanic.SetActive(false);
+        if (presenter.eyesBlink != null) presenter.eyesBlink.SetActive(false);
 
         EditorSceneManager.MarkSceneDirty(pivotGO.scene);
         Selection.activeGameObject = root;
@@ -115,24 +117,34 @@ public static class CatStageBuilder
             + " renderer. Simpan scene (Ctrl+S) lalu Play.");
     }
 
+    // Blok konter di sisi papan: dari lantai sampai setinggi dasar kucing, mulai di luar bingkai papan (tepi luar 12,6)
+    // supaya tidak menembus papan saat miring. Memakai material lantai agar menyatu.
     static void BuildPerch(string name, Transform pivot, Vector3 slot)
     {
-        float topY = pivot.position.y + slot.y;          // alas rata dengan dasar kucing
-        float height = Mathf.Max(0.5f, topY);            // dari lantai (y = 0)
-        GameObject perch = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        perch.name = name;
-        Object.DestroyImmediate(perch.GetComponent<Collider>());
-        // mulai di luar bingkai papan (tepi luar 12,6) supaya tidak menembus papan saat miring
-        perch.transform.position = new Vector3(pivot.position.x + slot.x + Mathf.Sign(slot.x) * 1.3f, topY - height * 0.5f, pivot.position.z + slot.z);
-        perch.transform.localScale = new Vector3(4.4f, height, 5.5f);
-        string path = MatDir + "/Kucing_Perch.mat";
-        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (m == null)
+        float topY = pivot.position.y + slot.y;
+        float height = Mathf.Max(0.5f, topY);
+        float sign = Mathf.Sign(slot.x);
+        const float inner = 12.9f, width = 14f, zMin = -10f, zMax = 11f;
+        GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        block.name = name;
+        Object.DestroyImmediate(block.GetComponent<Collider>());
+        block.transform.position = new Vector3(pivot.position.x + sign * (inner + width * 0.5f), topY - height * 0.5f, pivot.position.z + (zMin + zMax) * 0.5f);
+        block.transform.localScale = new Vector3(width, height, zMax - zMin);
+
+        Material mat = null;
+        GameObject floor = GameObject.Find("Plane");
+        if (floor != null && floor.GetComponent<Renderer>() != null) mat = floor.GetComponent<Renderer>().sharedMaterial;
+        if (mat == null)
         {
-            m = new Material(Shader.Find("Standard")) { color = new Color(0.93f, 0.87f, 0.76f) };
-            AssetDatabase.CreateAsset(m, path);
+            string path = MatDir + "/Kucing_Perch.mat";
+            mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Standard")) { color = new Color(0.93f, 0.87f, 0.76f) };
+                AssetDatabase.CreateAsset(mat, path);
+            }
         }
-        perch.GetComponent<Renderer>().sharedMaterial = m;
+        block.GetComponent<Renderer>().sharedMaterial = mat;
     }
 
     static GameObject FindChild(Transform t, string name)
