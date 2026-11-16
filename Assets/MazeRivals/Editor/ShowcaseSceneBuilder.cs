@@ -1,0 +1,162 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+// Membuat scene uji "Showcase_Kucing": kotak dummy sebagai papan level, kucing hidup, konter dan props dapur.
+// Tidak butuh Bootstrapper atau MatchState. Aman dijalankan ulang (scene ditimpa).
+public static class ShowcaseSceneBuilder
+{
+    const string ScenePath = "Assets/Scenes/Showcase_Kucing.unity";
+    const string KonterDir = "Assets/Mesh/KonterDapur/";
+    const string MatDir = "Assets/Mesh/Kucing/Materials/";
+
+    [MenuItem("Tools/Maze Rivals/Buat Scene Showcase Kucing", priority = 31)]
+    static void Build()
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Mesh/Kucing/kcg_kucing.fbx") == null)
+        {
+            EditorUtility.DisplayDialog("Showcase Kucing", "kcg_kucing.fbx tidak ditemukan di Assets/Mesh/Kucing. Pastikan file sudah ada.", "OK");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        if (!AssetDatabase.IsValidFolder("Assets/Mesh/Kucing/Materials")) AssetDatabase.CreateFolder("Assets/Mesh/Kucing", "Materials");
+        if (!AssetDatabase.IsValidFolder("Assets/Scenes")) AssetDatabase.CreateFolder("Assets", "Scenes");
+
+        // kamera dan cahaya sama seperti level
+        var camGO = new GameObject("Main Camera") { tag = "MainCamera" };
+        var cam = camGO.AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.15f, 0.15f, 0.2f);
+        cam.fieldOfView = 45f;
+        camGO.transform.position = new Vector3(0, 30, 18);
+        camGO.transform.rotation = Quaternion.Euler(53, 180, 0);
+        camGO.AddComponent<AudioListener>();
+
+        var lightGO = new GameObject("Directional Light");
+        var l = lightGO.AddComponent<Light>();
+        l.type = LightType.Directional;
+        l.intensity = 1.1f;
+        l.shadows = LightShadows.Soft;
+        lightGO.transform.rotation = Quaternion.Euler(50, -30, 0);
+
+        // ---- papan dummy ----
+        var pivot = new GameObject("MejaPivot").transform;
+        pivot.position = new Vector3(0, 6, 0);
+
+        Transform board = Box("Papan_Dummy", pivot, new Vector3(0, -0.15f, 0), new Vector3(25.2f, 0.3f, 17.2f), new Color(0.78f, 0.6f, 0.38f));
+        Box("Dummy_Garis_Tengah", pivot, new Vector3(0, 0.01f, 0), new Vector3(0.15f, 0.02f, 17.2f), new Color(0.5f, 0.36f, 0.2f));
+        Box("Dummy_Start", pivot, new Vector3(0, 0.02f, 6.5f), new Vector3(3f, 0.04f, 3f), new Color(0.35f, 0.65f, 0.95f));
+        Box("Dummy_Finish", pivot, new Vector3(0, 0.02f, -6.5f), new Vector3(3f, 0.04f, 3f), new Color(0.35f, 0.85f, 0.4f));
+        foreach (Vector2 h in new[] { new Vector2(-6, 1), new Vector2(5, -1.5f), new Vector2(-2, -3.5f) })
+            Box("Dummy_Lubang", pivot, new Vector3(h.x, 0.02f, h.y), new Vector3(2.2f, 0.04f, 2.2f), new Color(0.08f, 0.06f, 0.06f));
+
+        // bola dummy
+        var ballGO = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        ballGO.name = "Bola_Dummy";
+        Object.DestroyImmediate(ballGO.GetComponent<Collider>());
+        ballGO.transform.SetParent(pivot, false);
+        ballGO.transform.localScale = Vector3.one;
+        ballGO.GetComponent<Renderer>().sharedMaterial = ColorMat("Showcase_Bola", new Color(1f, 0.55f, 0.2f));
+
+        // ---- konter, backsplash, props ----
+        float y = pivot.position.y - 0.3f;   // permukaan konter
+        var env = new GameObject("Lingkungan").transform;
+
+        Box("Kabinet_Bawah", env, new Vector3(0, y - 1.6f, 0), new Vector3(28f, 3f, 24f), new Color(0.2f, 0.15f, 0.12f));
+
+        for (int x = -24; x <= 24; x += 4)
+        {
+            Place(KonterDir + "Batch2_Lingkungan/ktr_env_backsplash.fbx", env, new Vector3(x, y, -10.5f), 0f, 1f);
+            if (Mathf.Abs(x) < 13) continue;     // bagian tengah dibiarkan kosong supaya papan bisa miring
+            for (float z = -8.5f; z <= 11.5f; z += 4f)
+                Place(KonterDir + "Batch2_Lingkungan/ktr_env_konter.fbx", env, new Vector3(x, y, z), 0f, 1f);
+        }
+        Place(KonterDir + "Batch2_Lingkungan/ktr_env_rak_bumbu.fbx", env, new Vector3(5, y, -9.9f), 0f, 1f);
+
+        string d3 = KonterDir + "Batch3_Dekorasi/";
+        Place(d3 + "ktr_prop_botol_saus.fbx", env, new Vector3(-2.5f, y, -9.6f), 0f, 1f);
+        Place(d3 + "ktr_prop_toples.fbx", env, new Vector3(-5f, y, -9.6f), 0f, 1f);
+        Place(d3 + "ktr_prop_spons.fbx", env, new Vector3(-8f, y, -9.6f), 0f, 1f);
+        Place(d3 + "ktr_prop_tomat.fbx", env, new Vector3(0.6f, y, -9.7f), 0f, 1f);
+        Place(d3 + "ktr_prop_telur.fbx", env, new Vector3(-0.5f, y, -9.3f), 20f, 1f);
+        Place(d3 + "ktr_prop_telur.fbx", env, new Vector3(-1.2f, y, -9.85f), -35f, 1f);
+        Place("Assets/Mesh/Cangkir.fbx", env, new Vector3(10f, y, -9.6f), 0f, 0.55f);
+        Place("Assets/Mesh/Piring.fbx", env, new Vector3(-10.6f, y, -9.6f), 0f, 0.45f);
+        Place("Assets/Mesh/Sendok.fbx", env, new Vector3(12f, y, -9.2f), 0f, 0.6f);
+        // props di sisi kucing (area baru yang tadinya kosong)
+        Place(d3 + "ktr_prop_toples.fbx", env, new Vector3(20f, y, -6f), 0f, 1.3f);
+        Place(d3 + "ktr_prop_tomat.fbx", env, new Vector3(-19f, y, 1f), 40f, 1.2f);
+        Place(d3 + "ktr_prop_botol_saus.fbx", env, new Vector3(-20f, y, -6f), 0f, 1.3f);
+        Place(d3 + "ktr_prop_spons.fbx", env, new Vector3(-18f, y, 9f), 15f, 1.2f);
+        Place("Assets/Mesh/Mangkuk_Ikan.fbx", env, new Vector3(20f, y, 10f), 0f, 1f);
+
+        // ---- kucing ----
+        TableCatPresenter cat = CatStageBuilder.InstallCat(pivot, false);
+        if (cat == null) return;
+        cat.lookTargetOverride = ballGO.transform;
+
+        var driver = new GameObject("ShowcaseDriver").AddComponent<ShowcaseDriver>();
+        driver.pivot = pivot;
+        driver.ball = ballGO.transform;
+        driver.cat = cat;
+
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
+        Selection.activeGameObject = cat.gameObject;
+        Debug.Log("Scene showcase dibuat: " + ScenePath + ". Tekan Play. Tombol: 1-6 pose, Q/E/W miring papan, C ganti kucing, S ganti sisi, B bola.");
+    }
+
+    static Transform Box(string name, Transform parent, Vector3 pos, Vector3 size, Color c)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = name;
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = size;
+        go.GetComponent<Renderer>().sharedMaterial = ColorMat("Showcase_" + ColorUtility.ToHtmlStringRGB(c), c);
+        return go.transform;
+    }
+
+    static Material ColorMat(string name, Color c)
+    {
+        string path = MatDir + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, path); }
+        m.color = c;
+        m.SetFloat("_Glossiness", 0.1f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static void Place(string fbxPath, Transform parent, Vector3 pos, float yaw, float scale)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+        if (prefab == null) { Debug.LogWarning("Showcase: model tidak ada: " + fbxPath); return; }
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+        go.transform.localScale = Vector3.one * scale;
+
+        // pakai PNG di samping FBX (jika ada) agar tekstur pasti terlihat
+        string png = Path.ChangeExtension(fbxPath, ".png");
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(png);
+        if (tex == null) return;
+        string mp = MatDir + "Showcase_" + Path.GetFileNameWithoutExtension(fbxPath) + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+        if (m == null) { m = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, mp); }
+        m.SetTexture("_MainTex", tex);
+        m.SetFloat("_Glossiness", 0.15f);
+        EditorUtility.SetDirty(m);
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
+        {
+            var arr = r.sharedMaterials;
+            for (int i = 0; i < arr.Length; i++) arr[i] = m;
+            r.sharedMaterials = arr;
+        }
+    }
+}
