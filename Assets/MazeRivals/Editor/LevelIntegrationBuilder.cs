@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -35,6 +36,8 @@ public static class LevelIntegrationBuilder
         if (ball == null) return;
 
         ApplyCartoonLighting(pivot, EnvName, table.transform, ball.transform);
+        foreach (Transform root in new[] { GameObject.Find(EnvName).transform, table.transform, ball.transform, pivot })
+            ApplyToon(root);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -92,5 +95,55 @@ public static class LevelIntegrationBuilder
             bs.maxHeight = 3f;
             bs.color = new Color(0.04f, 0.06f, 0.16f, 0.6f);
         }
+    }
+
+    // Mengganti material Standard (opak) menjadi MazeRivals/ToonLit. Material baru disimpan sebagai aset; aset asli tidak diubah.
+    static void ApplyToon(Transform root)
+    {
+        Shader toon = Shader.Find("MazeRivals/ToonLit");
+        if (toon == null) { Debug.LogWarning("Shader MazeRivals/ToonLit tidak ditemukan."); return; }
+        const string dir = "Assets/MazeRivals/Materials/Toon";
+        if (!AssetDatabase.IsValidFolder("Assets/MazeRivals/Materials")) AssetDatabase.CreateFolder("Assets/MazeRivals", "Materials");
+        if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/MazeRivals/Materials", "Toon");
+        var cache = new Dictionary<Material, Material>();
+        foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r is ParticleSystemRenderer || r is SpriteRenderer || r is LineRenderer || r is TrailRenderer) continue;
+            Material[] mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                Material src = mats[i];
+                if (src == null || src.shader == null || src.shader.name != "Standard") continue;
+                if (src.HasProperty("_Mode") && src.GetFloat("_Mode") > 0.5f) continue;   // lewati material transparan
+                if (!cache.TryGetValue(src, out Material dst))
+                {
+                    string path = dir + "/Toon_" + src.name.Replace('/', '_') + "_" + ShortGuid(src) + ".mat";
+                    dst = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (dst == null)
+                    {
+                        dst = new Material(toon) { name = "Toon_" + src.name };
+                        AssetDatabase.CreateAsset(dst, path);
+                    }
+                    dst.shader = toon;
+                    dst.SetTexture("_MainTex", src.mainTexture);
+                    dst.mainTextureScale = src.mainTextureScale;
+                    dst.mainTextureOffset = src.mainTextureOffset;
+                    dst.SetColor("_Color", src.HasProperty("_Color") ? src.color : Color.white);
+                    EditorUtility.SetDirty(dst);
+                    cache[src] = dst;
+                }
+                mats[i] = dst;
+                changed = true;
+            }
+            if (changed) r.sharedMaterials = mats;
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    static string ShortGuid(Material m)
+    {
+        string g = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(m));
+        return g.Length >= 6 ? g.Substring(0, 6) : "x";
     }
 }
