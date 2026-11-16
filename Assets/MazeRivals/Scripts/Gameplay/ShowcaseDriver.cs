@@ -34,6 +34,10 @@ public class ShowcaseDriver : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha5)) Force(TableCatPresenter.Pose.Senang, 3f, "Senang");
         if (Input.GetKeyDown(KeyCode.Alpha6)) Force(TableCatPresenter.Pose.Panik, 3f, "Panik");
 
+        if (Input.GetKeyDown(KeyCode.Alpha7)) Fx(CatFx.Kind.Petasan);
+        if (Input.GetKeyDown(KeyCode.Alpha8)) Fx(CatFx.Kind.Oops);
+        if (Input.GetKeyDown(KeyCode.Alpha9)) Fx(CatFx.Kind.Senang);
+
         if (Input.GetKeyDown(KeyCode.Q)) _targetRoll = -9f;
         if (Input.GetKeyDown(KeyCode.E)) _targetRoll = 9f;
         if (Input.GetKeyDown(KeyCode.W)) _targetRoll = 0f;
@@ -69,13 +73,26 @@ public class ShowcaseDriver : MonoBehaviour
     void Force(TableCatPresenter.Pose pose, float seconds, string name)
     {
         if (cat != null) cat.PreviewPose(pose, seconds);
+        switch (pose)
+        {
+            case TableCatPresenter.Pose.Guncang: Fx(CatFx.Kind.Waspada); break;
+            case TableCatPresenter.Pose.Senang: Fx(CatFx.Kind.Menang); break;
+            case TableCatPresenter.Pose.Panik: Fx(CatFx.Kind.Panik); break;
+        }
+    }
+
+    void Fx(CatFx.Kind kind)
+    {
+        CatFx fx = cat != null ? cat.GetComponent<CatFx>() : null;
+        if (fx != null) fx.Play(kind);
     }
 
     void OnGUI()
     {
-        GUI.Box(new Rect(10, 10, 330, 150), "Showcase Kucing");
+        GUI.Box(new Rect(10, 10, 330, 170), "Showcase Kucing");
         GUI.Label(new Rect(20, 34, 310, 120),
             "1-6  Idle/Tekan/Angkat/Guncang/Senang/Panik\n" +
+            "7 Petasan   8 Oops   9 Senang kecil\n" +
             "Q / E / W  miring papan turun / naik / rata\n" +
             "C  ganti kucing    S  ganti sisi    B  bola\n\n" +
             "Sekarang: " + _status);
