@@ -104,7 +104,8 @@ public static class ShowcaseSceneBuilder
         Place(d3 + "ktr_prop_toples.fbx", env, new Vector3(-10f, y, 10.2f), 0f, 1.5f, d4 + "ktr_prop_toples_teri.png");
         Place(d4 + "ktr_prop_kain_lap.fbx", env, new Vector3(-4.5f, y, 10.2f), 8f, 1f);
         Place(d4 + "ktr_prop_susu_tumpah.fbx", env, new Vector3(1.5f, y, 10.2f), 0f, 1f);
-        Place(d4 + "ktr_prop_panci.fbx", env, new Vector3(8f, y, 10.2f), 0f, 1f);
+        var panci = Place(d4 + "ktr_prop_panci.fbx", env, new Vector3(8f, y, 10.2f), 0f, 1f);
+        if (panci != null) panci.AddComponent<PotSteam>();
 
         // ---- kucing ----
         TableCatPresenter cat = CatStageBuilder.InstallCat(pivot, false);
@@ -145,10 +146,10 @@ public static class ShowcaseSceneBuilder
         return m;
     }
 
-    static void Place(string fbxPath, Transform parent, Vector3 pos, float yaw, float scale, string texOverride = null, Color? tint = null)
+    static GameObject Place(string fbxPath, Transform parent, Vector3 pos, float yaw, float scale, string texOverride = null, Color? tint = null)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
-        if (prefab == null) { Debug.LogWarning("Showcase: model tidak ada: " + fbxPath); return; }
+        if (prefab == null) { Debug.LogWarning("Showcase: model tidak ada: " + fbxPath); return null; }
         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         go.transform.SetParent(parent, false);
         go.transform.position = pos;
@@ -181,5 +182,6 @@ public static class ShowcaseSceneBuilder
             for (int i = 0; i < arr.Length; i++) arr[i] = m;
             r.sharedMaterials = arr;
         }
+        return go;
     }
 }
