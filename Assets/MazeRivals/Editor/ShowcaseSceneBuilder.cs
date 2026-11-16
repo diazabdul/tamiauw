@@ -126,6 +126,9 @@ public static class ShowcaseSceneBuilder
         // jalur konter sempit di belakang papan (menutup lantai putih yang terlihat di antara papan dan backsplash)
         Box("Konter_Belakang", env, new Vector3(0f, y - 0.25f, -10.1f), new Vector3(60f, 0.5f, 1.3f), CounterTint)
             .GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_KonterBelakang", new Color(0.55f, 0.63f, 0.76f));
+        // dasar konter depan (menutup celah lantai putih di antara ubin depan dan ubin samping)
+        Box("Konter_Depan_Dasar", env, new Vector3(0f, y - 0.35f, 15.5f), new Vector3(40f, 0.5f, 12f), CounterTint)
+            .GetComponent<Renderer>().sharedMaterial = UnlitMat("Showcase_KonterDepanDasar", new Color(0.5f, 0.58f, 0.72f));
         // ubin samping mulai di luar tepi papan (12,6) supaya papan yang miring tidak menembus ubin; kaki kucing (x=14) tetap di atas ubin
         for (int i = 0; i < 4; i++)
             foreach (int sign in new[] { -1, 1 })
