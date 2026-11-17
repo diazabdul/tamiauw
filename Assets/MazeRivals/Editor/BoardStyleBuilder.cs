@@ -98,27 +98,12 @@ public static class BoardStyleBuilder
                 n++;
             }
         }
-        // pagar depan: renderer asli mati; beri visual krem rendah (tanpa collider) supaya pinggiran depan terlihat seperti sisi lain
+        // bersihkan visual pagar tambahan dari percobaan sebelumnya (perbaikan sebenarnya ada di tekstur papan)
         foreach (string pn in new[] { "Pagar_Bawah", "Pagar_Atas" })
         {
-            Transform bawah = pivot.Find(pn);
-            if (bawah == null) continue;
-            Transform vis = bawah.Find("Visual_Krem");
-            if (vis == null)
-            {
-                GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                g.name = "Visual_Krem";
-                Object.DestroyImmediate(g.GetComponent<Collider>());
-                g.transform.SetParent(bawah, false);
-                vis = g.transform;
-            }
-            vis.localPosition = new Vector3(0f, -0.25f, 0f);
-            vis.localRotation = Quaternion.identity;
-            vis.localScale = new Vector3(1f, 0.5f, 1.8f);
-            var vr = vis.GetComponent<Renderer>();
-            vr.sharedMaterial = rimM;
-            vr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            vr.receiveShadows = false;
+            Transform pg = pivot.Find(pn);
+            Transform vk = pg != null ? pg.Find("Visual_Krem") : null;
+            if (vk != null) Object.DestroyImmediate(vk.gameObject);
         }
         AssetDatabase.SaveAssets();
         Debug.Log("Gaya papan Mint: " + n + " renderer diperbarui.");
@@ -165,32 +150,45 @@ public static class BoardStyleBuilder
     }
 
     // ---------- pembuatan tekstur ----------
+    // Tata letak UV mengikuti ktr_board_talenan.fbx: permukaan atas (papan) = u 0..1, v 0.283..0.997 (baris gambar 3..733 dari atas),
+    // v kecil = sisi z+ (dekat kamera). Bevel dan sisi papan ada di v 0..0.25 (baris 768 ke bawah).
     static Texture2D MakeMint(int n)
     {
+        float k = n / 1024f;
+        int top0 = Mathf.RoundToInt(3 * k), top1 = Mathf.RoundToInt(733 * k);   // baris gambar (dari atas)
+        int band = Mathf.RoundToInt(30 * k), line = Mathf.Max(3, Mathf.RoundToInt(5 * k));
+        int step = Mathf.RoundToInt(64 * k);
+        float dotR = 9.5f * k;
+        Color32 creamDark = new Color32(238, 222, 184, 255);
         var px = new Color32[n * n];
-        int rim = n * 4 / 100;          // lebar rim krem
-        int line = Mathf.Max(4, n / 170);
-        int step = n / 16;
-        float dotR = n / 140f;
-        for (int y = 0; y < n; y++)
+        for (int yi = 0; yi < n; yi++)
             for (int x = 0; x < n; x++)
             {
-                int e = Mathf.Min(Mathf.Min(x, n - 1 - x), Mathf.Min(y, n - 1 - y));
                 Color32 c;
-                if (e < line) c = Ink;
-                else if (e < rim) c = Cream;
-                else if (e < rim + line) c = Ink;
-                else
+                if (yi >= top0 && yi <= top1)
                 {
-                    c = Mint;
-                    int row = y / step;
-                    float ox = (row % 2 == 0) ? 0 : step * 0.5f;
-                    float cx = Mathf.Floor((x - ox) / step) * step + ox + step * 0.5f;
-                    float cy = row * step + step * 0.5f;
-                    float dx = x - cx, dy = y - cy;
-                    if (dx * dx + dy * dy < dotR * dotR * 2.2f) c = MintDot;
+                    int ex = Mathf.Min(x, n - 1 - x);
+                    int ey = Mathf.Min(yi - top0, top1 - yi);
+                    int e = Mathf.Min(ex, ey);
+                    if (e < line) c = Ink;
+                    else if (e < band) c = Cream;
+                    else if (e < band + line) c = Ink;
+                    else
+                    {
+                        c = Mint;
+                        int ly = yi - top0;
+                        int row = ly / step;
+                        float ox = (row % 2 == 0) ? 0 : step * 0.5f;
+                        float cx = Mathf.Floor((x - ox) / step) * step + ox + step * 0.5f;
+                        float cy = row * step + step * 0.5f;
+                        float dx = x - cx, dy = ly - cy;
+                        if (dx * dx + dy * dy < dotR * dotR) c = MintDot;
+                    }
                 }
-                px[y * n + x] = c;
+                else if (yi < top0) c = Cream;
+                else if (yi >= Mathf.RoundToInt(768 * k) && yi <= Mathf.RoundToInt(850 * k)) c = Cream;   // bevel
+                else c = creamDark;                                                                         // sisi dan bawah
+                px[(n - 1 - yi) * n + x] = c;
             }
         var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
         t.SetPixels32(px); t.Apply();
