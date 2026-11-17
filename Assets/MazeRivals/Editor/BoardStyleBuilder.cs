@@ -41,14 +41,12 @@ public static class BoardStyleBuilder
 
         Material boardM = Mat(toon, "Papan_Mint", mintTex, Color.white);
         Material rimM = Mat(toon, "Papan_RimKrem", null, new Color32(255, 244, 214, 255));
-        Texture2D stripeY = SaveTex("obstacle_kuning", MakeStripe(new Color32(255, 200, 90, 255), new Color32(255, 240, 200, 255)), TextureWrapMode.Repeat);
-        Texture2D stripeP = SaveTex("obstacle_pink", MakeStripe(new Color32(255, 140, 150, 255), new Color32(255, 235, 238, 255)), TextureWrapMode.Repeat);
-        Material obYellow = Mat(toon, "Obstacle_Kuning", stripeY, Color.white);
-        Material obPink = Mat(toon, "Obstacle_Pink", stripeP, Color.white);
-        obYellow.mainTextureScale = new Vector2(StripeTiling, 1f);
-        obPink.mainTextureScale = new Vector2(StripeTiling, 1f);
         Material finishM = Mat(toon, "Finish_Ikan", finishTex, Color.white);
-
+        Texture2D sekatTex = SaveTex("pembatas_krem", MakeSekat(), TextureWrapMode.Repeat);
+        Material obYellow = Mat(toon, "Obstacle_Kuning", sekatTex, Color.white);
+        Material obPink = Mat(toon, "Obstacle_Pink", sekatTex, Color.white);
+        obYellow.mainTextureScale = new Vector2(10f, 1f);
+        obPink.mainTextureScale = new Vector2(10f, 1f);
         Texture2D padTex = SaveTex("boost_pad", MakePad(512), TextureWrapMode.Clamp);
         Material boostM = Mat(toon, "Boost_Kuning", padTex, Color.white);
         Material ringM = Mat(toon, "Lubang_Cincin", null, new Color32(255, 244, 214, 255));
@@ -99,6 +97,27 @@ public static class BoardStyleBuilder
                 rr.receiveShadows = false;
                 n++;
             }
+        }
+        // pagar depan: renderer asli mati; beri visual krem rendah (tanpa collider) supaya pinggiran depan terlihat seperti sisi lain
+        Transform bawah = pivot.Find("Pagar_Bawah");
+        if (bawah != null)
+        {
+            Transform vis = bawah.Find("Visual_Krem");
+            if (vis == null)
+            {
+                GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = "Visual_Krem";
+                Object.DestroyImmediate(g.GetComponent<Collider>());
+                g.transform.SetParent(bawah, false);
+                vis = g.transform;
+            }
+            vis.localPosition = new Vector3(0f, -0.25f, 0f);
+            vis.localRotation = Quaternion.identity;
+            vis.localScale = new Vector3(1f, 0.5f, 1.8f);
+            var vr = vis.GetComponent<Renderer>();
+            vr.sharedMaterial = rimM;
+            vr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            vr.receiveShadows = false;
         }
         AssetDatabase.SaveAssets();
         Debug.Log("Gaya papan Mint: " + n + " renderer diperbarui.");
@@ -209,7 +228,24 @@ public static class BoardStyleBuilder
         return t;
     }
 
-    const float StripeTiling = 14f;
+    // Sekat krem selaras dengan pagar: krem, garis pink di tengah, dash mint di atas dan bawah garis
+    static Texture2D MakeSekat()
+    {
+        int n = 128;
+        var px = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                Color32 c = Cream;
+                if (y > n * 0.40f && y < n * 0.60f) c = Pink;
+                else if ((y > n * 0.15f && y < n * 0.28f) || (y > n * 0.72f && y < n * 0.85f))
+                    if (x > n * 0.2f && x < n * 0.8f) c = MintDot;
+                px[y * n + x] = c;
+            }
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        t.SetPixels32(px); t.Apply();
+        return t;
+    }
 
     // Garis diagonal ala permen; diulang (tiling) sepanjang pembatas
     static Texture2D MakeStripe(Color32 a, Color32 b)
