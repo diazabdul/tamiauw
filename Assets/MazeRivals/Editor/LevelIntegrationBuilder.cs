@@ -38,6 +38,7 @@ public static class LevelIntegrationBuilder
         ApplyCartoonLighting(pivot, EnvName, table.transform, ball.transform);
         foreach (Transform root in new[] { GameObject.Find(EnvName).transform, table.transform, ball.transform, pivot })
             ApplyToon(root);
+        BoardStyleBuilder.Apply(pivot);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
