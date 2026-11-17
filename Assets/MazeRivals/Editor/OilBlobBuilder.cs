@@ -43,6 +43,8 @@ public static class OilBlobBuilder
         mat.SetFloat("_Floor", 0.8f);   // hampir tanpa bayangan: cairan terlihat cerah dan bersih
         EditorUtility.SetDirty(mat);
 
+        Material bubbleM = MakeBubbleMaterial();
+
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
         if (mesh != null) AssetDatabase.DeleteAsset(MeshPath);
         mesh = MakeBlobMesh();
@@ -64,10 +66,42 @@ public static class OilBlobBuilder
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
+            var bub = g.AddComponent<OilBubbles>();
+            bub.material = bubbleM;
             n++;
         }
         AssetDatabase.SaveAssets();
         Debug.Log("Blob minyak: " + n + " genangan diperbarui.");
+    }
+
+    // Material gelembung: Sprites/Default (transparan, warna dari _Color per objek)
+    static Material MakeBubbleMaterial()
+    {
+        string tp = Dir + "/gelembung.png", mp = Dir + "/Gelembung.mat";
+        int n = 128; var px = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + .5f) / n * 2f - 1f, v = (y + .5f) / n * 2f - 1f, d = Mathf.Sqrt(u * u + v * v);
+                Color32 c = new Color32(0, 0, 0, 0);
+                if (d < 0.94f) c = new Color32(255, 236, 160, 90);            // isi tipis amber
+                if (d < 0.94f && d > 0.80f) c = new Color32(222, 140, 30, 255); // tepi
+                float hd = Mathf.Sqrt((u + .35f) * (u + .35f) + (v - .35f) * (v - .35f));
+                if (hd < 0.17f) c = new Color32(255, 252, 235, 255);          // kilau
+                px[y * n + x] = c;
+            }
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        t.SetPixels32(px); t.Apply();
+        File.WriteAllBytes(tp, t.EncodeToPNG());
+        AssetDatabase.ImportAsset(tp, ImportAssetOptions.ForceUpdate);
+        var imp = (TextureImporter)AssetImporter.GetAtPath(tp);
+        imp.alphaIsTransparency = true; imp.wrapMode = TextureWrapMode.Clamp; imp.SaveAndReimport();
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+        if (m == null) { m = new Material(Shader.Find("Sprites/Default")); AssetDatabase.CreateAsset(m, mp); }
+        m.shader = Shader.Find("Sprites/Default"); m.mainTexture = tex; m.color = Color.white;
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     static float Radius(float a)
