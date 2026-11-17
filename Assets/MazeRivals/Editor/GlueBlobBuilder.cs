@@ -49,6 +49,7 @@ public static class GlueBlobBuilder
         mesh = MakeMesh();
         AssetDatabase.CreateAsset(mesh, MeshPath);
 
+        Material dotM = MakeDotMaterial();
         int n = 0;
         foreach (Transform t in pivot.GetComponentsInChildren<Transform>(true))
         {
@@ -66,10 +67,43 @@ public static class GlueBlobBuilder
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
+            var fx = t.GetComponent<GlueFx>();
+            if (fx != null) Object.DestroyImmediate(fx);
+            fx = t.gameObject.AddComponent<GlueFx>();
+            fx.dotMaterial = dotM; fx.blob = g.transform;
             n++;
         }
         AssetDatabase.SaveAssets();
         Debug.Log("Blob lem: " + n + " zona diperbarui.");
+    }
+
+    static Material MakeDotMaterial()
+    {
+        string tp = Dir + "/tetes_lem.png", mp = Dir + "/TetesLem.mat";
+        int n = 128; var px = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + .5f) / n * 2f - 1f, v = (y + .5f) / n * 2f - 1f, d = Mathf.Sqrt(u * u + v * v);
+                Color32 c = new Color32(0, 0, 0, 0);
+                if (d < 0.95f) c = new Color32(150, 120, 120, 255);
+                if (d < 0.80f) c = new Color32(255, 250, 244, 255);
+                if (d < 0.80f && Mathf.Sqrt((u + .3f) * (u + .3f) + (v - .3f) * (v - .3f)) < 0.2f) c = new Color32(255, 255, 255, 255);
+                if (d < 0.80f && v < -0.35f) c = new Color32(238, 226, 226, 255);
+                px[y * n + x] = c;
+            }
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        t.SetPixels32(px); t.Apply();
+        File.WriteAllBytes(tp, t.EncodeToPNG());
+        AssetDatabase.ImportAsset(tp, ImportAssetOptions.ForceUpdate);
+        var imp = (TextureImporter)AssetImporter.GetAtPath(tp);
+        imp.alphaIsTransparency = true; imp.wrapMode = TextureWrapMode.Clamp; imp.SaveAndReimport();
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+        if (m == null) { m = new Material(Shader.Find("Sprites/Default")); AssetDatabase.CreateAsset(m, mp); }
+        m.shader = Shader.Find("Sprites/Default"); m.mainTexture = tex; m.color = Color.white;
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     // tepi bergelombang dengan tiga 'tetesan' yang menonjol
