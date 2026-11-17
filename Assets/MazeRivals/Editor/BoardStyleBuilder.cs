@@ -75,11 +75,13 @@ public static class BoardStyleBuilder
             if (t == null || t.name == "Cincin_Krem") continue;
             if (t.name == "BoostPad_Talenan")
             {
+                Vector3 padScale = Vector3.one;
                 foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (r.name == "Visual") Set(r, boostM);
+                    if (r.name == "Visual") { Set(r, boostM); padScale = r.transform.localScale; }
                     n++;
                 }
+                BuildChevrons(t, padScale, toon);
             }
             else if (t.name.StartsWith("Lubang_") && t.Find("Visual") != null)
             {
@@ -110,6 +112,58 @@ public static class BoardStyleBuilder
         }
         AssetDatabase.SaveAssets();
         Debug.Log("Gaya papan Mint: " + n + " renderer diperbarui.");
+    }
+
+    // Tiga chevron ">" (menunjuk +Z lokal pad) sebagai objek terpisah; dinyalakan bergantian oleh BoostPadAnimator
+    static void BuildChevrons(Transform pad, Vector3 padScale, Shader toon)
+    {
+        for (int i = pad.childCount - 1; i >= 0; i--)
+            if (pad.GetChild(i).name.StartsWith("Chevron_")) Object.DestroyImmediate(pad.GetChild(i).gameObject);
+
+        Material chevM = Mat(toon, "Boost_Chevron", null, new Color32(255, 140, 60, 255));
+        const string meshPath = MatDir + "/Chevron_Mesh.asset";
+        var old = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+        if (old != null) AssetDatabase.DeleteAsset(meshPath);
+        Mesh mesh = MakeChevronMesh(Mathf.Min(0.8f, padScale.x * 0.31f), 0.7f, 0.3f);
+        AssetDatabase.CreateAsset(mesh, meshPath);
+
+        var rends = new Renderer[3];
+        for (int i = 0; i < 3; i++)
+        {
+            var g = new GameObject("Chevron_" + (i + 1));
+            g.transform.SetParent(pad, false);
+            g.transform.localPosition = new Vector3(0f, 0.08f, (i - 1) * 0.85f + 0.15f);
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = g.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = chevM;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            rends[i] = mr;
+        }
+        var anim = pad.GetComponent<BoostPadAnimator>();
+        if (anim == null) anim = pad.gameObject.AddComponent<BoostPadAnimator>();
+        anim.chevrons = rends;
+        anim.halfSize = new Vector2(padScale.x * 0.5f, padScale.z * 0.5f);
+        EditorUtility.SetDirty(anim);
+    }
+
+    static Mesh MakeChevronMesh(float hw, float d, float th)
+    {
+        var v = new Vector3[]
+        {
+            new Vector3(-hw, 0, -d / 2),      // A
+            new Vector3(0, 0, d / 2),         // B
+            new Vector3(hw, 0, -d / 2),       // C
+            new Vector3(hw, 0, -d / 2 - th),  // D
+            new Vector3(0, 0, d / 2 - th),    // E
+            new Vector3(-hw, 0, -d / 2 - th), // F
+        };
+        var m = new Mesh { name = "Chevron_Mesh", vertices = v, triangles = new[] { 0, 1, 4, 0, 4, 5, 1, 2, 3, 1, 3, 4 } };
+        var ns = new Vector3[v.Length]; for (int i = 0; i < ns.Length; i++) ns[i] = Vector3.up;
+        m.normals = ns;
+        var uv = new Vector2[v.Length]; m.uv = uv;
+        m.RecalculateBounds();
+        return m;
     }
 
     static bool IsUnder(Transform t, string prefix)
@@ -217,12 +271,11 @@ public static class BoardStyleBuilder
         return t;
     }
 
-    // Pad boost: kuning cerah, bingkai krem, tiga panah chevron oranye (menunjuk ke +U)
+    // Pad boost: kuning cerah dengan bingkai krem; chevron dibuat sebagai objek beranimasi (BoostPadAnimator)
     static Texture2D MakePad(int n)
     {
         var px = new Color32[n * n];
         Color32 yellow = new Color32(255, 214, 70, 255);
-        Color32 orange = new Color32(255, 112, 60, 255);
         int e0 = n / 40, e1 = n / 12;
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
@@ -232,16 +285,6 @@ public static class BoardStyleBuilder
                 if (e < e0) c = Ink;
                 else if (e < e1) c = Cream;
                 else if (e < e1 + e0) c = Ink;
-                else
-                {
-                    float u = (y - n * 0.5f) / n, v = (x - n * 0.5f) / n;
-                    for (int k = -1; k <= 1; k++)
-                    {
-                        float cx = u - k * 0.27f + 0.05f;
-                        float arm = Mathf.Max(0f, 0.2f - (cx + 0.1f));   // lengan chevron menuju ujung di kanan
-                        if (cx > -0.1f && cx < 0.1f && Mathf.Abs(Mathf.Abs(v) - arm) < 0.05f && Mathf.Abs(v) < 0.25f) c = orange;
-                    }
-                }
                 px[y * n + x] = c;
             }
         var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
