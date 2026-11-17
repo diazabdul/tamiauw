@@ -37,7 +37,9 @@ public static class BoardStyleBuilder
         EnsureFolder("Assets/MazeRivals/Materials"); EnsureFolder(MatDir);
 
         Texture2D mintTex = SaveTex("papan_mint", MakeMint(1024), TextureWrapMode.Clamp);
-        Texture2D finishTex = SaveTex("finish_ikan", MakeFinish(512), TextureWrapMode.Clamp);
+        Texture2D finishTex = LoadTex("finish_mangkuk");   // gambar mangkuk makan kucing (dibuat di luar Unity)
+        Texture2D kalengTex = LoadTex("kaleng_pop");        // kaleng bergelang karet pink + tutup oranye (UV mengikuti ktr_bumper_kaleng.fbx)
+        Material kalengM = Mat(toon, "Kaleng_Pop", kalengTex, Color.white);
 
         Material boardM = Mat(toon, "Papan_Mint", mintTex, Color.white);
         Material rimM = Mat(toon, "Papan_RimKrem", null, new Color32(255, 244, 214, 255));
@@ -62,6 +64,7 @@ public static class BoardStyleBuilder
                 if (m != null && m.name.Contains("board_talenan")) isBoard = true;
             if (isBoard) { Set(r, boardM); n++; }
             else if (nm.StartsWith("Pagar_")) { Set(r, rimM); n++; }
+            else if (IsUnder(r.transform, "Bumper_Gelas_")) { Set(r, kalengM); n++; }
             else if (nm == "Pembatas_1") { Set(r, obYellow); n++; }
             else if (nm == "Pembatas_2") { Set(r, obPink); n++; }
             else if (nm == "Visual" && r.transform.parent != null && r.transform.parent.name == "Zona_Finish") { Set(r, finishM); n++; }
@@ -107,6 +110,25 @@ public static class BoardStyleBuilder
         }
         AssetDatabase.SaveAssets();
         Debug.Log("Gaya papan Mint: " + n + " renderer diperbarui.");
+    }
+
+    static bool IsUnder(Transform t, string prefix)
+    {
+        for (; t != null; t = t.parent) if (t.name.StartsWith(prefix)) return true;
+        return false;
+    }
+
+    static Texture2D LoadTex(string name)
+    {
+        string path = TexDir + "/" + name + ".png";
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (imp != null && (imp.wrapMode != TextureWrapMode.Clamp || !imp.mipmapEnabled))
+        {
+            imp.wrapMode = TextureWrapMode.Clamp; imp.filterMode = FilterMode.Bilinear; imp.mipmapEnabled = true;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     static void Set(Renderer r, Material m)
