@@ -45,6 +45,11 @@ public static class BoardStyleBuilder
         Material obPink = Mat(toon, "Obstacle_Pink", null, new Color32(255, 140, 150, 255));
         Material finishM = Mat(toon, "Finish_Ikan", finishTex, Color.white);
 
+        Texture2D padTex = SaveTex("boost_pad", MakePad(512), TextureWrapMode.Clamp);
+        Material boostM = Mat(toon, "Boost_Kuning", padTex, Color.white);
+        Material ringM = Mat(toon, "Lubang_Cincin", null, new Color32(255, 244, 214, 255));
+        Material holeM = Mat(toon, "Lubang_Gelap", null, new Color32(38, 26, 52, 255));
+
         int n = 0;
         foreach (Renderer r in pivot.GetComponentsInChildren<Renderer>(true))
         {
@@ -58,6 +63,38 @@ public static class BoardStyleBuilder
             else if (nm == "Pembatas_1") { Set(r, obYellow); n++; }
             else if (nm == "Pembatas_2") { Set(r, obPink); n++; }
             else if (nm == "Visual" && r.transform.parent != null && r.transform.parent.name == "Zona_Finish") { Set(r, finishM); n++; }
+        }
+        // pad boost kuning cerah + panah oranye; lubang diberi cincin krem
+        foreach (Transform t in pivot.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || t.name == "Cincin_Krem") continue;
+            if (t.name == "BoostPad_Talenan")
+            {
+                foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.name == "Visual") Set(r, boostM);
+                    n++;
+                }
+            }
+            else if (t.name.StartsWith("Lubang_") && t.Find("Visual") != null)
+            {
+                Transform v = t.Find("Visual");
+                Set(v.GetComponent<Renderer>(), holeM);
+                v.localPosition = new Vector3(0f, 0.02f, 0f);
+                // cincin krem datar (annulus) di sekeliling lubang; bagian tengah kosong supaya lubang gelap tetap terlihat
+                float rIn = v.localScale.x * 0.5f * 0.97f, rOut = v.localScale.x * 0.5f * 1.3f;
+                Transform oldRing = t.Find("Cincin_Krem");
+                if (oldRing != null) Object.DestroyImmediate(oldRing.gameObject);
+                var rg = new GameObject("Cincin_Krem");
+                rg.transform.SetParent(t, false);
+                rg.transform.localPosition = new Vector3(0f, 0.07f, 0f);
+                rg.AddComponent<MeshFilter>().sharedMesh = MakeRing(rIn, rOut);
+                var rr = rg.AddComponent<MeshRenderer>();
+                rr.sharedMaterial = ringM;
+                rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                rr.receiveShadows = false;
+                n++;
+            }
         }
         AssetDatabase.SaveAssets();
         Debug.Log("Gaya papan Mint: " + n + " renderer diperbarui.");
@@ -134,6 +171,60 @@ public static class BoardStyleBuilder
         var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
         t.SetPixels32(px); t.Apply();
         return t;
+    }
+
+    // Pad boost: kuning cerah, bingkai krem, tiga panah chevron oranye (menunjuk ke +U)
+    static Texture2D MakePad(int n)
+    {
+        var px = new Color32[n * n];
+        Color32 yellow = new Color32(255, 214, 70, 255);
+        Color32 orange = new Color32(255, 112, 60, 255);
+        int e0 = n / 40, e1 = n / 12;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                int e = Mathf.Min(Mathf.Min(x, n - 1 - x), Mathf.Min(y, n - 1 - y));
+                Color32 c = yellow;
+                if (e < e0) c = Ink;
+                else if (e < e1) c = Cream;
+                else if (e < e1 + e0) c = Ink;
+                else
+                {
+                    float u = (y - n * 0.5f) / n, v = (x - n * 0.5f) / n;
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        float cx = u - k * 0.27f + 0.05f;
+                        float arm = Mathf.Max(0f, 0.2f - (cx + 0.1f));   // lengan chevron menuju ujung di kanan
+                        if (cx > -0.1f && cx < 0.1f && Mathf.Abs(Mathf.Abs(v) - arm) < 0.05f && Mathf.Abs(v) < 0.25f) c = orange;
+                    }
+                }
+                px[y * n + x] = c;
+            }
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        t.SetPixels32(px); t.Apply();
+        return t;
+    }
+
+    static Mesh MakeRing(float rIn, float rOut)
+    {
+        const int seg = 40;
+        var vs = new Vector3[seg * 2]; var uv = new Vector2[seg * 2]; var tri = new int[seg * 6];
+        for (int i = 0; i < seg; i++)
+        {
+            float a = i * Mathf.PI * 2f / seg;
+            vs[i] = new Vector3(Mathf.Cos(a) * rIn, 0f, Mathf.Sin(a) * rIn);
+            vs[seg + i] = new Vector3(Mathf.Cos(a) * rOut, 0f, Mathf.Sin(a) * rOut);
+            uv[i] = uv[seg + i] = new Vector2(0.5f, 0.5f);
+            int j = (i + 1) % seg;
+            int k = i * 6;
+            tri[k] = i; tri[k + 1] = seg + j; tri[k + 2] = seg + i;
+            tri[k + 3] = i; tri[k + 4] = j; tri[k + 5] = seg + j;
+        }
+        var m = new Mesh { name = "RingKrem", vertices = vs, uv = uv, triangles = tri };
+        m.RecalculateNormals(); m.RecalculateBounds();
+        // normal menghadap atas
+        var ns = new Vector3[vs.Length]; for (int i = 0; i < ns.Length; i++) ns[i] = Vector3.up; m.normals = ns;
+        return m;
     }
 
     static Texture2D MakeFinish(int n)
