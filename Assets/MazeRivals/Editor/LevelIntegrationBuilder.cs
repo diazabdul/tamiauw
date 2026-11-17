@@ -39,6 +39,7 @@ public static class LevelIntegrationBuilder
         foreach (Transform root in new[] { GameObject.Find(EnvName).transform, table.transform, ball.transform, pivot })
             ApplyToon(root);
         BoardStyleBuilder.Apply(pivot);
+        OilBlobBuilder.Apply(pivot);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
