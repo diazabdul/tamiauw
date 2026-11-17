@@ -41,8 +41,12 @@ public static class BoardStyleBuilder
 
         Material boardM = Mat(toon, "Papan_Mint", mintTex, Color.white);
         Material rimM = Mat(toon, "Papan_RimKrem", null, new Color32(255, 244, 214, 255));
-        Material obYellow = Mat(toon, "Obstacle_Kuning", null, new Color32(255, 200, 90, 255));
-        Material obPink = Mat(toon, "Obstacle_Pink", null, new Color32(255, 140, 150, 255));
+        Texture2D stripeY = SaveTex("obstacle_kuning", MakeStripe(new Color32(255, 200, 90, 255), new Color32(255, 240, 200, 255)), TextureWrapMode.Repeat);
+        Texture2D stripeP = SaveTex("obstacle_pink", MakeStripe(new Color32(255, 140, 150, 255), new Color32(255, 235, 238, 255)), TextureWrapMode.Repeat);
+        Material obYellow = Mat(toon, "Obstacle_Kuning", stripeY, Color.white);
+        Material obPink = Mat(toon, "Obstacle_Pink", stripeP, Color.white);
+        obYellow.mainTextureScale = new Vector2(StripeTiling, 1f);
+        obPink.mainTextureScale = new Vector2(StripeTiling, 1f);
         Material finishM = Mat(toon, "Finish_Ikan", finishTex, Color.white);
 
         Texture2D padTex = SaveTex("boost_pad", MakePad(512), TextureWrapMode.Clamp);
@@ -200,6 +204,21 @@ public static class BoardStyleBuilder
                 }
                 px[y * n + x] = c;
             }
+        var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        t.SetPixels32(px); t.Apply();
+        return t;
+    }
+
+    const float StripeTiling = 14f;
+
+    // Garis diagonal ala permen; diulang (tiling) sepanjang pembatas
+    static Texture2D MakeStripe(Color32 a, Color32 b)
+    {
+        int n = 128;
+        var px = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+                px[y * n + x] = ((x + y) % n) < n / 2 ? a : b;
         var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
         t.SetPixels32(px); t.Apply();
         return t;
