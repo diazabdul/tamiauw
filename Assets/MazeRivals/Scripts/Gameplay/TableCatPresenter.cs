@@ -105,8 +105,17 @@ public class TableCatPresenter : MonoBehaviour
     bool _nearHole, _nearFinish;
     int _eyeMode;   // 0 normal, 1 senang, 2 lebar
 
+    // Tempat duduk kucing yang sudah Anda atur di scene: Pemain A (kiri) dan Pemain B (kanan).
+    // Saat ronde ganti peran, kucing dipindah ke tempat pemainnya, jadi Pemain A selalu di kiri dan B di kanan.
+    // Ronde pertama: Pemain A = Meja, jadi tempat A = posisi awal kucing meja, tempat B = posisi awal kucing bola.
+    static bool _spotAReady, _spotBReady;
+    static Vector3 _spotAPos, _spotBPos;
+    static Quaternion _spotARot, _spotBRot;
+
     void Awake()
     {
+        if (isBallCat) { _spotBPos = transform.position; _spotBRot = transform.rotation; _spotBReady = true; }
+        else { _spotAPos = transform.position; _spotARot = transform.rotation; _spotAReady = true; }
         if (animator == null) animator = GetComponentInChildren<Animator>();
         if (animator == null && transform.childCount > 0)
         {
@@ -181,6 +190,7 @@ public class TableCatPresenter : MonoBehaviour
             cat = loader.Match.Get(isBallCat ? !playerAIsTable : playerAIsTable).cat;
 
         ApplySide(playerAIsTable);
+        MoveToPlayerSpot(playerAIsTable);
         ApplyCat(cat);
         if (isBallCat && cat != null)
         {
@@ -222,6 +232,15 @@ public class TableCatPresenter : MonoBehaviour
         _edgeSign = _slot.x >= 0f ? 1f : -1f;
         // Model menghadap +Z. Menghadap tengah papan = menghadap -X (dari sisi +X) atau +X, lalu diputar ke kamera.
         _baseYaw = (_edgeSign > 0f ? -90f : 90f) + (_edgeSign > 0f ? yawTowardCamera : -yawTowardCamera);
+    }
+
+    // Pindahkan kucing ke tempat pemainnya (A kiri, B kanan), apa pun perannya ronde ini.
+    void MoveToPlayerSpot(bool playerAIsTable)
+    {
+        if (!_spotAReady || !_spotBReady) return;
+        bool showsA = isBallCat ? !playerAIsTable : playerAIsTable;
+        transform.position = showsA ? _spotAPos : _spotBPos;
+        transform.rotation = showsA ? _spotARot : _spotBRot;
     }
 
     // Dipakai scene showcase: ganti material kucing berdasarkan id (jahe, kopi, susu, awan).
@@ -385,9 +404,9 @@ public class TableCatPresenter : MonoBehaviour
         float dt = Time.deltaTime;
         float d = isBallCat ? 0f : EdgeDelta();
 
-        transform.position = tablePivot.position + _slot + Vector3.up * (d * followY);
+        //transform.position = tablePivot.position + _slot + Vector3.up * (d * followY);
         float lean = Mathf.Clamp(-d * leanPerUnit, -10f, 10f);
-        transform.rotation = Quaternion.Euler(lean, _baseYaw + _lookYaw * bodyTurn, 0f);
+        //transform.rotation = Quaternion.Euler(lean, _baseYaw + _lookYaw * bodyTurn, 0f);
 
         ApplyLook(dt);
         ApplyBreath();
