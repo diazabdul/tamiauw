@@ -40,6 +40,7 @@ public static class LevelIntegrationBuilder
             ApplyToon(root);
         BoardStyleBuilder.Apply(pivot);
         OilBlobBuilder.Apply(pivot);
+        GlueBlobBuilder.Apply(pivot);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
