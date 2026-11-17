@@ -99,9 +99,10 @@ public static class BoardStyleBuilder
             }
         }
         // pagar depan: renderer asli mati; beri visual krem rendah (tanpa collider) supaya pinggiran depan terlihat seperti sisi lain
-        Transform bawah = pivot.Find("Pagar_Bawah");
-        if (bawah != null)
+        foreach (string pn in new[] { "Pagar_Bawah", "Pagar_Atas" })
         {
+            Transform bawah = pivot.Find(pn);
+            if (bawah == null) continue;
             Transform vis = bawah.Find("Visual_Krem");
             if (vis == null)
             {
