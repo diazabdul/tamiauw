@@ -1,8 +1,12 @@
 using System.Collections.Generic;
 using System.IO;
+using MoreMountains.Feedbacks;
+using Tamiauw.Reaksi;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 
 namespace Tamiauw.Level3.EditorTools
@@ -25,7 +29,8 @@ namespace Tamiauw.Level3.EditorTools
         const string BootstrapperPath = "Assets/Scenes/Bootstrapper.unity";
         const string GameConfigPath = "Assets/MazeRivals/Config/GameConfig.asset";
         const string TeksturPapanPath = "Assets/Mesh/KonterDapur/Batch1_Gameplay/ktr_board_talenan.png";
-        const string MejaKayuFbx = "Assets/Mesh/Meja_Kayu.fbx";
+        const string MiauwFbx = "Assets/Mesh/Miauw.fbx";
+        const string RootSistem = "Level3_Sistem";
         const string TamyFbx = "Assets/Mesh/Tamy.fbx";
         const string PiringFbx = "Assets/Mesh/Piring.fbx";
         const string IkanFbx = "Assets/Mesh/Ikan.fbx";
@@ -49,6 +54,7 @@ namespace Tamiauw.Level3.EditorTools
 
             Transform pivot = SiapkanDasarScene(scene, layout);
             GameObject arena = BangunArena(pivot, layout);
+            BangunSistem(scene, pivot, layout);
             SiapkanLevelData(layout);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -160,7 +166,13 @@ namespace Tamiauw.Level3.EditorTools
             SetSerialized(batas, "layout", layout);
             SetSerialized(batas, "surface", surface);
 
-            if (CariRoot(scene, "Meja_Kaki") == null) PasangKakiMeja(pivotGo.transform, layout);
+            // Kaki meja Level 1 (berikut bingkainya) diam dan tertembus papan yang lebih besar saat miring.
+            // Diganti penyangga tengah dengan sendi bola tepat di bawah titik putar papan.
+            GameObject kakiLama = CariRoot(scene, "Meja_Kaki");
+            if (kakiLama != null) Object.DestroyImmediate(kakiLama);
+            GameObject penyanggaLama = CariRoot(scene, "Penyangga");
+            if (penyanggaLama != null) Object.DestroyImmediate(penyanggaLama);
+            BangunPenyangga(pivotGo.transform, layout);
 
             if (CariRoot(scene, "Tamy") == null)
             {
@@ -190,33 +202,27 @@ namespace Tamiauw.Level3.EditorTools
             return pivotGo.transform;
         }
 
-        // Kaki meja dari Meja_Kayu.fbx (seperti Level 1). Puncaknya diturunkan sampai di bawah papan.
-        static void PasangKakiMeja(Transform pivot, Level3TelenanPisauLayout layout)
+        // Penyangga diam: alas, tiang, dan sendi bola. Sendi menyentuh sisi bawah papan saat datar; karena
+        // pusatnya tepat di bawah titik putar, papan yang miring hanya bergeser beberapa cm di sekitarnya
+        // (tersembunyi di dalam papan), tidak pernah menembus penyangga.
+        static void BangunPenyangga(Transform pivot, Level3TelenanPisauLayout layout)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MejaKayuFbx);
-            if (prefab == null) return;
+            const float radiusSendi = 0.45f;
+            const float radiusTiang = 0.28f;
+            float bawahPapan = pivot.position.y - layout.tebalPapan;
+            float ySendi = bawahPapan - radiusSendi;
 
-            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            inst.transform.SetParent(pivot, false);
-            inst.transform.localPosition = Vector3.zero;
-            inst.transform.localRotation = Quaternion.identity;
-            PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            var root = new GameObject("Penyangga");
+            root.transform.position = new Vector3(pivot.position.x, 0f, pivot.position.z);
+            Material logam = Mat("Penyangga", new Color(0.32f, 0.3f, 0.3f), 0.6f, 0.55f);
+            Material kayu = Mat("Penyangga_Alas", new Color(0.42f, 0.27f, 0.15f), 0f, 0.3f);
 
-            Transform kaki = CariDalam(inst.transform, "Meja_Kaki");
-            if (kaki != null)
-            {
-                var root = new GameObject("Meja_Kaki");
-                root.transform.position = pivot.position;
-                kaki.SetParent(root.transform, true);
-                HapusCollider(kaki.gameObject);
-
-                if (HitungBounds(root, out Bounds b))
-                {
-                    float puncakMaks = pivot.position.y - layout.tebalPapan - 0.02f;
-                    if (b.max.y > puncakMaks) kaki.position += Vector3.down * (b.max.y - puncakMaks);
-                }
-            }
-            Object.DestroyImmediate(inst);
+            Prim(PrimitiveType.Cylinder, "Alas", root.transform, new Vector3(0f, 0.08f, 0f), Vector3.zero,
+                new Vector3(3.2f, 0.08f, 3.2f), kayu);
+            Prim(PrimitiveType.Cylinder, "Tiang", root.transform, new Vector3(0f, ySendi * 0.5f, 0f), Vector3.zero,
+                new Vector3(radiusTiang * 2f, ySendi * 0.5f, radiusTiang * 2f), logam);
+            Prim(PrimitiveType.Sphere, "Sendi", root.transform, new Vector3(0f, ySendi, 0f), Vector3.zero,
+                Vector3.one * radiusSendi * 2f, logam);
         }
 
         // ================================================================
@@ -242,8 +248,8 @@ namespace Tamiauw.Level3.EditorTools
             Transform elemen = Anak(root.transform, "Elemen", Vector3.zero);
             BangunBantalanCepat(elemen, layout);
             BangunPisauCacah(elemen, layout);
-            BangunGenangan(elemen, layout.kecap);
-            BangunGenangan(elemen, layout.minyak);
+            BangunGenangan(elemen, layout.kecap, layout.kecapPengaliDrag, layout.kecapKontrol, SfxId.ZoneSticky);
+            BangunGenangan(elemen, layout.minyak, layout.minyakPengaliDrag, layout.minyakKontrol, SfxId.ZoneSlippery);
             BangunTelur(elemen, layout);
             BangunKaleng(elemen, layout);
             BangunPenggiling(elemen, layout);
@@ -571,7 +577,7 @@ namespace Tamiauw.Level3.EditorTools
                 new Vector3(0.8f, 1.6f, 0.1f), Mat("Sachet", new Color(0.95f, 0.45f, 0.38f), 0.2f, 0.6f));
         }
 
-        // ---------------- Elemen (tahap 1: visual saja, perilaku di tahap 2) ----------------
+        // ---------------- Elemen + mekanik ----------------
 
         static void BangunBantalanCepat(Transform parent, Level3TelenanPisauLayout l)
         {
@@ -580,15 +586,24 @@ namespace Tamiauw.Level3.EditorTools
             Prim(PrimitiveType.Cube, "Alas", visual, new Vector3(0f, 0.01f, 0f), Vector3.zero,
                 new Vector3(l.ukuranBantalan.x, 0.02f, l.ukuranBantalan.y), Mat("Bantalan", new Color(1f, 0.78f, 0.2f), 0f, 0.4f));
 
-            // Tiga panah "<" menunjuk ke -X.
+            // Tiga panah "<" menunjuk ke -X; masing-masing satu objek agar bisa dianimasikan.
             Material panah = Mat("Bantalan_Panah", new Color(0.45f, 0.22f, 0.05f));
+            var daftarPanah = new Transform[3];
             for (int i = 0; i < 3; i++)
             {
-                float ox = (i - 1) * 0.55f;
-                Vector2 ujung = new Vector2(ox - 0.25f, 0f);
-                Batang(visual, "Panah_" + i + "a", ujung, new Vector2(ox + 0.15f, 0.45f), 0.1f, 0.03f, panah);
-                Batang(visual, "Panah_" + i + "b", ujung, new Vector2(ox + 0.15f, -0.45f), 0.1f, 0.03f, panah);
+                Transform satu = Anak(visual, "Panah_" + i, new Vector3((i - 1) * 0.55f, 0f, 0f));
+                Vector2 ujung = new Vector2(-0.25f, 0f);
+                Batang(satu, "a", ujung, new Vector2(0.15f, 0.45f), 0.1f, 0.03f, panah);
+                Batang(satu, "b", ujung, new Vector2(0.15f, -0.45f), 0.1f, 0.03f, panah);
+                daftarPanah[i] = satu;
             }
+
+            var c = b.gameObject.AddComponent<BantalanCepat>();
+            c.ukuran = l.ukuranBantalan;
+            c.arah = new Vector2(-1f, 0f);
+            c.kecepatanMin = l.bantalanKecepatanMin;
+            c.panah = daftarPanah;
+            c.jarakPanah = 0.55f;
         }
 
         static void BangunPisauCacah(Transform parent, Level3TelenanPisauLayout l)
@@ -602,7 +617,7 @@ namespace Tamiauw.Level3.EditorTools
             {
                 Transform pisau = Anak(parent, "PisauCacah_" + (i + 1), new Vector3(l.xPisauCacah[i], 0f, l.zPisauCacah));
 
-                // Bilah: titik pivot di sisi bawah, digerakkan naik-turun di tahap 2.
+                // Bilah: titik pivot di sisi bawah, digerakkan naik-turun oleh PisauCacah.
                 Transform bilah = Anak(pisau, "Bilah", new Vector3(0f, l.yBawahBilahAtas, 0f));
                 Transform visual = Anak(bilah, "Visual", Vector3.zero);
                 Prim(PrimitiveType.Cube, "Bilah", visual, new Vector3(0f, u.y * 0.5f, 0f), Vector3.zero, u, baja);
@@ -612,14 +627,51 @@ namespace Tamiauw.Level3.EditorTools
                 GameObject decal = Prim(PrimitiveType.Cube, "Peringatan", pisau, new Vector3(0f, 0.008f, 0f), Vector3.zero,
                     new Vector3(l.ukuranDecalPeringatan.x, 0.006f, l.ukuranDecalPeringatan.y), peringatan);
                 decal.SetActive(false);
+
+                var c = pisau.gameObject.AddComponent<PisauCacah>();
+                c.bilah = bilah;
+                c.peringatan = decal;
+                c.periode = l.pisauPeriode;
+                c.offset = i * l.pisauSelisih;
+                c.yAtas = l.yBawahBilahAtas;
+                c.ukuranBilah = new Vector2(u.x, u.z);
+
+                // Getar papan saat bilah menghantam: Feel, lewat kanal shaker meja yang sudah ada (GameFeedbacks).
+                MMF_Player getar = BuatGetarPapan(pisau, "Getar_Hantam");
+                UnityEventTools.AddPersistentListener(c.onHantam, new UnityAction(getar.PlayFeedbacks));
             }
         }
 
-        static void BangunGenangan(Transform parent, GenanganItem g)
+        // MMF_RotationShake tanpa TargetShaker = disiarkan ke kanal 0, yang didengar MMRotationShaker milik
+        // TableShakeSource di GameFeedbacks (Bootstrapper). Tidak membuat TableShakeSource kedua.
+        static MMF_Player BuatGetarPapan(Transform parent, string nama)
+        {
+            var go = new GameObject(nama);
+            go.transform.SetParent(parent, false);
+            var player = go.AddComponent<MMF_Player>();
+            var f = (MMF_RotationShake)player.AddFeedback(typeof(MMF_RotationShake));
+            f.ChannelMode = MMChannelModes.Int;
+            f.Channel = 0;
+            f.Duration = 0.18f;
+            f.ShakeRange = 0.8f;
+            f.ShakeSpeed = 45f;
+            f.ShakeMainDirection = new Vector3(1f, 0f, 1f);
+            f.UseAttenuation = true;
+            f.AttenuationCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0f));
+            return player;
+        }
+
+        static void BangunGenangan(Transform parent, GenanganItem g, float pengaliDrag, float kontrol, SfxId suara)
         {
             Transform t = Anak(parent, "Genangan_" + g.nama, new Vector3(g.pusat.x, 0f, g.pusat.y));
             Prim(PrimitiveType.Cylinder, "Visual", t, new Vector3(0f, 0.005f, 0f), Vector3.zero,
                 new Vector3(g.rx * 2f, 0.003f, g.rz * 2f), Mat("Genangan_" + g.nama, g.warna, 0f, 0.9f));
+
+            var z = t.gameObject.AddComponent<ZonaGenangan>();
+            z.radius = new Vector2(g.rx, g.rz);
+            z.pengaliDrag = pengaliDrag;
+            z.kontrolPemain = kontrol;
+            z.suaraMasuk = suara;
         }
 
         static void BangunTelur(Transform parent, Level3TelenanPisauLayout l)
@@ -630,13 +682,31 @@ namespace Tamiauw.Level3.EditorTools
                 Prim(PrimitiveType.Sphere, "Visual", utuh, new Vector3(0f, l.radiusTelur * 1.3f, 0f), Vector3.zero,
                     new Vector3(l.radiusTelur * 2f, l.radiusTelur * 2.6f, l.radiusTelur * 2f), Mat("Cangkang_Telur", new Color(0.97f, 0.93f, 0.85f), 0f, 0.5f));
 
-            // Muncul setelah telur pecah (tahap 2).
+            // Muncul setelah telur pecah: kuning telur licin + pecahan cangkang.
             Transform pecah = Anak(telur, "Pecah", Vector3.zero);
             Prim(PrimitiveType.Cylinder, "Putih", pecah, new Vector3(0f, 0.004f, 0f), Vector3.zero,
                 new Vector3(l.radiusKuningTelur.x * 2.5f, 0.003f, l.radiusKuningTelur.y * 2.5f), Mat("Putih_Telur", new Color(0.97f, 0.97f, 0.94f), 0f, 0.9f));
             Prim(PrimitiveType.Cylinder, "Kuning", pecah, new Vector3(0f, 0.007f, 0f), Vector3.zero,
                 new Vector3(l.radiusKuningTelur.x * 2f, 0.004f, l.radiusKuningTelur.y * 2f), Mat("Kuning_Telur", new Color(1f, 0.78f, 0.12f), 0f, 0.9f));
+
+            Material cangkang = Mat("Cangkang_Telur", new Color(0.97f, 0.93f, 0.85f), 0f, 0.5f);
+            var pecahan = new[] { new Vector3(0.55f, 0f, 0.3f), new Vector3(-0.4f, 0f, 0.5f), new Vector3(0.2f, 0f, -0.6f),
+                                  new Vector3(-0.65f, 0f, -0.2f), new Vector3(0.75f, 0f, -0.35f) };
+            for (int i = 0; i < pecahan.Length; i++)
+                Prim(PrimitiveType.Cube, "Cangkang_" + i, pecah, pecahan[i] + new Vector3(0f, 0.04f, 0f), new Vector3(15f * i, 37f * i, 20f),
+                    new Vector3(0.16f, 0.05f, 0.11f), cangkang);
+
+            var kuning = pecah.gameObject.AddComponent<ZonaGenangan>();
+            kuning.radius = l.radiusKuningTelur;
+            kuning.pengaliDrag = l.minyakPengaliDrag;
+            kuning.kontrolPemain = l.minyakKontrol;
+            kuning.suaraMasuk = SfxId.ZoneSlippery;
             pecah.gameObject.SetActive(false);
+
+            var c = telur.gameObject.AddComponent<TelurPecah>();
+            c.utuh = utuh.gameObject;
+            c.pecah = pecah.gameObject;
+            c.radius = l.radiusTelur;
         }
 
         static void BangunKaleng(Transform parent, Level3TelenanPisauLayout l)
@@ -647,13 +717,20 @@ namespace Tamiauw.Level3.EditorTools
                 if (PasangFbx(KalengFbx, k, "Visual", Vector3.zero, 0f, l.radiusKaleng * 2f, out _) == null)
                     Prim(PrimitiveType.Cylinder, "Visual", k, new Vector3(0f, l.tinggiKaleng * 0.5f, 0f), Vector3.zero,
                         new Vector3(l.radiusKaleng * 2f, l.tinggiKaleng * 0.5f, l.radiusKaleng * 2f), Mat("Kaleng", new Color(0.7f, 0.74f, 0.8f), 0.7f, 0.6f));
+
+                var c = k.gameObject.AddComponent<KalengGeser>();
+                c.layout = l;
+                c.radius = l.radiusKaleng;
+                c.massa = l.kalengMassa;
+                c.pantulan = l.kalengPantulan;
+                c.sudutMinGeser = l.kalengSudutMinGeser;
             }
         }
 
         static void BangunPenggiling(Transform parent, Level3TelenanPisauLayout l)
         {
             Transform p = Anak(parent, "Penggiling", new Vector3(l.xPenggiling, 0f, l.zAwalPenggiling));
-            // Badan berputar mengelilingi sumbu X (tahap 2).
+            // Badan berputar mengelilingi sumbu X saat menggelinding.
             Transform badan = Anak(p, "Badan", new Vector3(0f, l.radiusPenggiling, 0f));
             float r = l.radiusPenggiling, L = l.panjangBadanPenggiling, g = l.panjangGagangPenggiling;
             Prim(PrimitiveType.Cylinder, "Silinder", badan, Vector3.zero, new Vector3(0f, 0f, 90f),
@@ -663,6 +740,60 @@ namespace Tamiauw.Level3.EditorTools
                 new Vector3(0.24f, g * 0.5f, 0.24f), gagang);
             Prim(PrimitiveType.Cylinder, "Gagang_Kiri", badan, new Vector3(-L * 0.5f - g * 0.5f, 0f, 0f), new Vector3(0f, 0f, 90f),
                 new Vector3(0.24f, g * 0.5f, 0.24f), gagang);
+
+            var c = p.gameObject.AddComponent<PenggilingAdonan>();
+            c.badan = badan;
+            c.radius = r;
+            c.panjangTotal = L + g * 2f;
+            c.batasZ = l.batasZPenggiling;
+            c.massa = l.penggilingMassa;
+            c.pantulan = 0.1f;
+        }
+
+        // ---------------- Sistem Level 3 + Miauw ----------------
+
+        // Dibuat ulang setiap kali builder dijalankan (objek milik Level 3 saja, di luar MejaPivot).
+        static void BangunSistem(Scene scene, Transform pivot, Level3TelenanPisauLayout layout)
+        {
+            GameObject lama = CariRoot(scene, RootSistem);
+            if (lama != null) Object.DestroyImmediate(lama);
+
+            var sistem = new GameObject(RootSistem);
+            sistem.AddComponent<Level3Bola>();
+
+            var jatuh = sistem.AddComponent<JatuhRapi>();
+            jatuh.layout = layout;
+            jatuh.surface = pivot.GetComponent<TableSurface>();
+
+            var kaca = sistem.AddComponent<BolaKaca>();
+            kaca.materialKaca = MatTransparan("Bola_Kaca", Color.white, 0.92f);
+
+            // Miauw di dalam bola (mengikuti bola saat runtime; diletakkan di start untuk pratinjau editor).
+            var miauwRoot = new GameObject("Miauw");
+            miauwRoot.transform.SetParent(sistem.transform, false);
+            miauwRoot.transform.position = pivot.TransformPoint(new Vector3(layout.start.x, 0.5f, layout.start.y));
+            var ekspresi = miauwRoot.AddComponent<MiauwEkspresi>();
+            ekspresi.koreksiYaw = layout.yawMiauw;
+            miauwRoot.transform.localScale = Vector3.one * layout.skalaMiauw;
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MiauwFbx);
+            if (prefab != null)
+            {
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                model.name = "Model";
+                model.transform.SetParent(miauwRoot.transform, false);
+                HapusCollider(model);
+                ekspresi.model = model;
+                ekspresi.mataNormal = CariDalam(model.transform, "Mata_Normal");
+                ekspresi.mataSenang = CariDalam(model.transform, "Mata_Senang");
+                ekspresi.mataPanik = CariDalam(model.transform, "Mata_Panik");
+                if (ekspresi.mataNormal == null || ekspresi.mataPanik == null)
+                    Debug.LogWarning("[Level 3] Mata_Normal / Mata_Panik tidak ditemukan di Miauw.fbx.");
+            }
+            else
+            {
+                Debug.LogWarning("[Level 3] Miauw.fbx tidak ditemukan di " + MiauwFbx);
+            }
         }
 
         // ================================================================
@@ -899,6 +1030,23 @@ namespace Tamiauw.Level3.EditorTools
         }
 
         // Material baru milik Level 3 (dibuat atau diperbarui di folder Level 3 saja).
+        // Material Standard mode Fade (tembus pandang), alfa diambil dari _Color.
+        static Material MatTransparan(string nama, Color warna, float smoothness)
+        {
+            Material mat = Mat(nama, warna, 0.1f, smoothness);
+            mat.SetFloat("_Mode", 2f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.EnableKeyword("_ALPHABLEND_ON");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         static Material Mat(string nama, Color warna, float metallic = 0f, float smoothness = 0.3f,
             Color? emisi = null, Texture2D tekstur = null)
         {

@@ -32,6 +32,12 @@ public class RoundManager : MonoBehaviour
     float _baseFixedDeltaTime;
     float _calloutTimer;
 
+    // Untuk level dengan mekanik khusus (Level 3). Level lain tidak memakainya.
+    public static event System.Action RoundStarted;
+    public static event System.Action<int> LifeLost; // argumen: sisa nyawa
+    public int LivesRemaining => _livesRemaining;
+    public bool IsPlaying => _state == GameState.Playing && !_isRespawning;
+
     void Awake()
     {
         _baseFixedDeltaTime = Time.fixedDeltaTime;
@@ -214,6 +220,7 @@ public class RoundManager : MonoBehaviour
         gameUI.UpdateBoostCooldown(0f, config.boostCooldown);
 
         SetGameFrozen(false);
+        RoundStarted?.Invoke();
     }
 
     // Warna bola mengikuti aksen kucing pemain yang sedang jadi bola. Tanpa kucing, jatuh ke material lama.
@@ -445,6 +452,7 @@ public class RoundManager : MonoBehaviour
 
         _livesRemaining--;
         gameUI.UpdateLives(_livesRemaining);
+        LifeLost?.Invoke(_livesRemaining);
 
         if (_livesRemaining <= 0)
         {
@@ -469,6 +477,31 @@ public class RoundManager : MonoBehaviour
             _isRespawning = true;
             _respawnTimer = config.respawnDelay;
         }
+    }
+
+    // Bola kena bahaya (mis. pisau Level 3): nyawa berkurang TANPA respawn, bola lanjut dari posisinya.
+    public void OnBallHit()
+    {
+        if (!IsPlaying) return;
+
+        _livesRemaining--;
+        gameUI.UpdateLives(_livesRemaining);
+        LifeLost?.Invoke(_livesRemaining);
+
+        if (_livesRemaining <= 0)
+        {
+            bool tableIsPlayerA = _playerAIsTable;
+            scoreManager.AddWin(tableIsPlayerA);
+            Debug.Log("NYAWA HABIS (kena bahaya)! " + (tableIsPlayerA ? "Pemain A" : "Pemain B") + " (TABLE) menang ronde " + _currentRound);
+
+            _roundBallWon = false;
+            gameUI.ShowRoundOutcome(tableIsPlayerA);
+            EndRound();
+            return;
+        }
+
+        Sfx.Play(SfxId.LifeLost);
+        gameUI.FlashExpression(!_playerAIsTable, CatExpression.Panic, 1.2f);
     }
 
     void OnTimeUp()

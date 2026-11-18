@@ -162,6 +162,41 @@ namespace Tamiauw.Level3
         public float panjangGagangPenggiling = 0.55f;
 
         // ============================================================
+        // Mekanik (Tahap 2). Dibaca builder saat memasang komponen; ubah di sini lalu bangun ulang.
+        // ============================================================
+
+        [Header("Mekanik: genangan")]
+        [Tooltip("Pengali drag bola di kecap (lengket).")]
+        public float kecapPengaliDrag = 3f;
+        [Range(0f, 1f)] public float kecapKontrol = 0.75f;
+        [Tooltip("Pengali drag bola di minyak / kuning telur (licin).")]
+        public float minyakPengaliDrag = 0.05f;
+        [Range(0f, 1f)] public float minyakKontrol = 0.28f;
+
+        [Header("Mekanik: bantalan cepat")]
+        public float bantalanKecepatanMin = 8.5f;
+
+        [Header("Mekanik: pisau cacah")]
+        public float pisauPeriode = 3.2f;
+        [Tooltip("Selisih waktu antar pisau (detik).")]
+        public float pisauSelisih = 1.6f;
+
+        [Header("Mekanik: kaleng")]
+        public float kalengMassa = 1.5f;
+        [Tooltip("Seberapa kuat bola dipantulkan kaleng (0..1).")]
+        [Range(0f, 1f)] public float kalengPantulan = 0.8f;
+        public float kalengSudutMinGeser = 8f;
+
+        [Header("Mekanik: penggiling")]
+        public float penggilingMassa = 4f;
+
+        [Header("Miauw di dalam bola")]
+        [Tooltip("Skala model Miauw. 1 = ukuran asli (dirancang pas di bola berdiameter 1).")]
+        public float skalaMiauw = 1f;
+        [Tooltip("Koreksi arah hadap (derajat Y) bila wajah Miauw tidak menghadap kamera.")]
+        public float yawMiauw = 0f;
+
+        // ============================================================
         // Bentuk papan (dipakai builder dan BatasPapanTelenan)
         // ============================================================
 
@@ -177,6 +212,45 @@ namespace Tamiauw.Level3
         {
             return DalamPersegiBulat(p, PapanMin, PapanMax, radiusSudutPapan)
                 || DalamPersegiBulat(p, gagangMin, gagangMax, radiusSudutGagang);
+        }
+
+        // Titik di papan/gagang yang paling dekat ke p (p sendiri kalau sudah di atas papan).
+        public Vector2 TitikTerdekatDiPapan(Vector2 p)
+        {
+            Vector2 a = TerdekatPersegiBulat(p, PapanMin, PapanMax, radiusSudutPapan);
+            Vector2 b = TerdekatPersegiBulat(p, gagangMin, gagangMax, radiusSudutGagang);
+            return (a - p).sqrMagnitude <= (b - p).sqrMagnitude ? a : b;
+        }
+
+        // Semua lubang tembus (remah + gantungan): pusat dan radius.
+        public bool CariLubang(Vector2 p, float toleransi, out Vector2 pusat, out float radius)
+        {
+            for (int i = 0; i < lubangRemah.Length; i++)
+            {
+                if ((p - lubangRemah[i]).magnitude <= radiusLubangRemah + toleransi)
+                {
+                    pusat = lubangRemah[i];
+                    radius = radiusLubangRemah;
+                    return true;
+                }
+            }
+            if ((p - lubangGantungan).magnitude <= radiusLubangGantungan + toleransi)
+            {
+                pusat = lubangGantungan;
+                radius = radiusLubangGantungan;
+                return true;
+            }
+            pusat = Vector2.zero;
+            radius = 0f;
+            return false;
+        }
+
+        static Vector2 TerdekatPersegiBulat(Vector2 p, Vector2 min, Vector2 max, float r)
+        {
+            r = Mathf.Min(r, (max.x - min.x) * 0.5f, (max.y - min.y) * 0.5f);
+            Vector2 q = new Vector2(Mathf.Clamp(p.x, min.x + r, max.x - r), Mathf.Clamp(p.y, min.y + r, max.y - r));
+            Vector2 d = p - q;
+            return d.magnitude <= r ? p : q + d.normalized * r;
         }
 
         public static bool DalamPersegiBulat(Vector2 p, Vector2 min, Vector2 max, float r)
