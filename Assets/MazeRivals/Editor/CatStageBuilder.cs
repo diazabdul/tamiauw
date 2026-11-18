@@ -29,7 +29,7 @@ public static class CatStageBuilder
     }
 
     // Dipakai juga oleh ShowcaseSceneBuilder. Mengembalikan null (dan menampilkan dialog) bila gagal.
-    public static TableCatPresenter InstallCat(Transform pivot, bool withPerch)
+    public static TableCatPresenter InstallCat(Transform pivot, bool withPerch, bool ballCat = false)
     {
         GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(FbxPath);
         if (fbx == null)
@@ -79,14 +79,16 @@ public static class CatStageBuilder
         AssetDatabase.SaveAssets();
 
         // bersihkan hasil sebelumnya
-        foreach (string n in new[] { "KucingMeja", "Kucing_Perch_A", "Kucing_Perch_B" })
+        string rootName = ballCat ? "KucingBola" : "KucingMeja";
+        foreach (string n in ballCat ? new[] { rootName } : new[] { rootName, "Kucing_Perch_A", "Kucing_Perch_B" })
         {
             GameObject old = GameObject.Find(n);
             if (old != null) Object.DestroyImmediate(old);
         }
 
-        GameObject root = new GameObject("KucingMeja");
+        GameObject root = new GameObject(rootName);
         TableCatPresenter presenter = root.AddComponent<TableCatPresenter>();
+        presenter.isBallCat = ballCat;
 
         GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
         model.name = "Kucing";
@@ -113,11 +115,17 @@ public static class CatStageBuilder
         presenter.catMaterials = catMats;
         CatFx fx = root.AddComponent<CatFx>();
         fx.model = model.transform;
+        fx.ballCat = ballCat;
+        if (ballCat) presenter.scarf = model.AddComponent<CatScarf>();
+        RoleMarker rm = root.AddComponent<RoleMarker>();
+        rm.isBall = ballCat;
+        presenter.marker = rm;
         presenter.outlineMaterial = outline;
 
         // posisi awal di editor: Pemain A
-        root.transform.position = pivot.position + presenter.slotA;
-        root.transform.rotation = Quaternion.Euler(0f, -90f + presenter.yawTowardCamera, 0f);
+        root.transform.position = pivot.position + (ballCat ? presenter.slotB : presenter.slotA);
+        root.transform.rotation = ballCat ? Quaternion.Euler(0f, 90f - presenter.yawTowardCamera, 0f)
+                                          : Quaternion.Euler(0f, -90f + presenter.yawTowardCamera, 0f);
 
         // alas tempat kucing duduk (lantai konter sisi kiri/kanan papan)
         if (withPerch)

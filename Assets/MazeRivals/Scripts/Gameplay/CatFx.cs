@@ -12,9 +12,11 @@ public class CatFx : MonoBehaviour
 
     [Tooltip("Model kucing (child) yang di-squash. Kosong = child pertama.")]
     public Transform model;
-    public Vector3 bubbleOffset = new Vector3(0f, 6.4f, 0f);
-    public float bubbleSize = 2.4f;
+    public Vector3 bubbleOffset = new Vector3(4.2f, 6.0f, 0f);   // x = jarak ke arah tengah papan
+    public float bubbleSize = 1.9f;
     public bool listenToEvents = true;
+    [Tooltip("Kucing bola: reaksinya kebalikan dari kucing meja.")]
+    public bool ballCat;
 
     struct Fx
     {
@@ -24,7 +26,7 @@ public class CatFx : MonoBehaviour
     }
 
     readonly Dictionary<Kind, Fx> _fx = new Dictionary<Kind, Fx>();
-    Transform _bubble;
+    Transform _bubble, _visual;
     TextMesh _text;
     Camera _cam;
     float _bobT;
@@ -53,14 +55,19 @@ public class CatFx : MonoBehaviour
         TableEvents.PunishmentStarted -= OnPunishment;
     }
 
-    void OnRoundEnded(bool tableWon) => Play(tableWon ? Kind.Menang : Kind.Panik);
-    void OnBallFell() => Play(Kind.Senang);
-    void OnWarning() => Play(Kind.Waspada);
-    void OnPunishment(TablePunishment type, float duration) => Play(Kind.Panik);
+    void OnRoundEnded(bool tableWon) => Play((ballCat ? !tableWon : tableWon) ? Kind.Menang : Kind.Panik);
+    void OnBallFell() => Play(ballCat ? Kind.Panik : Kind.Senang);
+    void OnWarning() { if (!ballCat) Play(Kind.Waspada); }
+    void OnPunishment(TablePunishment type, float duration) => Play(ballCat ? Kind.Senang : Kind.Panik);
 
     public void Play(Kind kind)
     {
-        if (!_fx.TryGetValue(kind, out Fx fx) || fx.player == null) return;
+        if (!_fx.TryGetValue(kind, out Fx fx) || fx.player == null)
+        {
+            Debug.LogWarning("CatFx: efek " + kind + " tidak terdaftar.");
+            return;
+        }
+        Debug.Log("CatFx.Play " + kind + " (feedback: " + fx.player.FeedbacksList.Count + ", bubble scale " + _bubble.localScale + ")");
         _text.text = fx.text;
         _text.color = fx.textColor;
         fx.player.StopFeedbacks();
@@ -72,8 +79,18 @@ public class CatFx : MonoBehaviour
         if (_bubble == null) return;
         if (_cam == null) _cam = Camera.main;
         _bobT += Time.deltaTime;
-        _bubble.position = transform.position + bubbleOffset + Vector3.up * (Mathf.Sin(_bobT * 3f) * 0.12f);
+        // bubble digeser ke arah tengah papan supaya tidak keluar layar; ekornya menghadap kucing
+        float side = transform.position.x >= 0f ? -1f : 1f;
+        _bubble.position = transform.position + new Vector3(side * Mathf.Abs(bubbleOffset.x), bubbleOffset.y, bubbleOffset.z)
+                           + Vector3.up * (Mathf.Sin(_bobT * 3f) * 0.12f);
         if (_cam != null) _bubble.rotation = _cam.transform.rotation;
+        if (_visual != null)
+        {
+            // kamera memandang dari +Z ke -Z dengan kanan layar = -X; ekor sprite ada di kiri-bawah
+            Vector3 sc = _visual.localScale;
+            sc.x = Mathf.Abs(sc.x) * (side < 0f ? 1f : -1f);
+            _visual.localScale = sc;
+        }
     }
 
     // ---------------- bubble ----------------
@@ -90,17 +107,18 @@ public class CatFx : MonoBehaviour
         var visual = new GameObject("Isi");
         visual.transform.SetParent(go.transform, false);
         visual.transform.localScale = Vector3.one * s;
+        _visual = visual.transform;
         var sr = visual.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         sr.sortingOrder = 100;
 
         var t = new GameObject("Teks");
         t.transform.SetParent(go.transform, false);
-        t.transform.localPosition = new Vector3(0f, bubbleSize * 0.06f, -0.02f);
+        t.transform.localPosition = new Vector3(0f, 0.74f * s, -0.02f);
         _text = t.AddComponent<TextMesh>();
         _text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         _text.fontSize = 64;
-        _text.characterSize = bubbleSize * 0.045f;
+        _text.characterSize = bubbleSize * 0.02f;
         _text.anchor = TextAnchor.MiddleCenter;
         _text.alignment = TextAlignment.Center;
         _text.fontStyle = FontStyle.Bold;
@@ -166,7 +184,7 @@ public class CatFx : MonoBehaviour
         go.SetActive(false);
         go.transform.SetParent(transform, false);
         var player = go.AddComponent<MMF_Player>();
-        player.InitializationMode = MMF_Player.InitializationModes.Awake;
+        player.InitializationMode = MMFeedbacks.InitializationModes.Script;   // init dilakukan otomatis saat Play pertama
 
         var pop = (MMF_Scale)player.AddFeedback(typeof(MMF_Scale));
         pop.AnimateScaleTarget = _bubble;
@@ -199,6 +217,7 @@ public class CatFx : MonoBehaviour
         }
 
         go.SetActive(true);
+        player.Initialization();
         _fx[kind] = new Fx { player = player, text = text, textColor = color };
     }
 
