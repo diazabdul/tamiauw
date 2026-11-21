@@ -1,10 +1,14 @@
+using MoreMountains.Feedbacks;
+using MoreMountains.Tools;
 using UnityEngine;
+using UnityEngine.Events;
 
 // Efek bola terbakar saat kena kompor: bola menghitam, api membungkus bola, letupan bunga api,
 // asap hitam, bola terlempar ke atas sambil berputar. Dipasang otomatis oleh BallController.
 public class StoveBurnFx : MonoBehaviour
 {
-    const float Duration = 1.6f;
+    const float Duration = 2.2f;
+    const float ExplodeAt = 0.8f;   // detik setelah mulai terbakar
 
     Renderer _r;
     MaterialPropertyBlock _mpb;
@@ -15,6 +19,9 @@ public class StoveBurnFx : MonoBehaviour
     Material _flameMat;
     float _radius = 0.5f;
     float _seed;
+    bool _exploded;
+    bool _rendererWasOn = true;
+    MMF_Player _feel;
 
     public static void Play(GameObject ball, float radius)
     {
@@ -28,7 +35,9 @@ public class StoveBurnFx : MonoBehaviour
         _radius = radius;
         _seed = Random.value * 10f;
         _t = 0f;
+        _exploded = false;
         _r = GetComponent<Renderer>();
+        if (_r != null) _rendererWasOn = _r.enabled;
         _mpb = new MaterialPropertyBlock();
         if (_r != null)
         {
@@ -48,6 +57,7 @@ public class StoveBurnFx : MonoBehaviour
         Burst(p, 20, new Color(0.15f, 0.14f, 0.17f, 0.85f), new Color(0.35f, 0.34f, 0.38f, 0f), 0.9f, 1.8f, 1.2f, 0.5f, -0.35f, 0.5f); // asap
         StoveSfx.PlayBurn();
         enabled = true;
+        PlayFeel();
     }
 
     void BuildFlames()
@@ -72,8 +82,9 @@ public class StoveBurnFx : MonoBehaviour
     {
         _t += Time.deltaTime;
         float k = Mathf.Clamp01(_t / Duration);
+        if (!_exploded && _t >= ExplodeAt + 0.3f) Explode();   // cadangan kalau event Feel tidak terpanggil
 
-        // Bola menghitam cepat, lalu pulih di akhir
+        // Bola menghitam cepat; setelah meledak bola tersembunyi lalu pulih di akhir
         if (_r != null && _hadOrig)
         {
             float burn = k < 0.8f ? Mathf.Clamp01(_t / 0.35f) : 1f - (k - 0.8f) / 0.2f;
@@ -86,7 +97,7 @@ public class StoveBurnFx : MonoBehaviour
         // Api mengelilingi bola (ukuran dunia, dikompensasi skala bola)
         Vector3 ls = transform.lossyScale;
         float inv = 1f / Mathf.Max(0.0001f, Mathf.Max(ls.x, Mathf.Max(ls.y, ls.z)));
-        float fade = 1f - Mathf.SmoothStep(0.55f, 1f, k);
+        float fade = _exploded ? 0f : 1f;
         for (int i = 0; i < _flames.Length; i++)
         {
             float a = i / (float)_flames.Length * Mathf.PI * 2f + _t * 3f;
@@ -104,6 +115,7 @@ public class StoveBurnFx : MonoBehaviour
 
     void Stop()
     {
+        if (_r != null) _r.enabled = _rendererWasOn;
         if (_r != null && _hadOrig)
         {
             _r.GetPropertyBlock(_mpb);
@@ -116,7 +128,112 @@ public class StoveBurnFx : MonoBehaviour
 
     void OnDisable()
     {
+        if (_r != null && _exploded) _r.enabled = _rendererWasOn;
         if (_t > 0f && _t < Duration) Stop();
+    }
+
+    // Urutan Feel: getar kecil saat terbakar -> jeda -> event ledakan -> getar besar.
+    void PlayFeel()
+    {
+        Camera cam = Camera.main;
+        if (cam != null && cam.GetComponent<MMCameraShaker>() == null)
+            cam.gameObject.AddComponent<MMCameraShaker>();   // MMWiggle ikut terpasang otomatis
+
+        try
+        {
+            if (_feel == null)
+            {
+                var go = new GameObject("FeelTerbakar");
+                go.transform.SetParent(transform, false);
+                _feel = go.AddComponent<MMF_Player>();
+                _feel.AutoPlayOnStart = false;
+                _feel.AutoPlayOnEnable = false;
+
+                var rumble = (MMF_CameraShake)_feel.AddFeedback(typeof(MMF_CameraShake));
+                rumble.CameraShakeProperties = new MMCameraShakeProperties(ExplodeAt, 0.12f, 30f);
+
+                var wait = (MMF_Pause)_feel.AddFeedback(typeof(MMF_Pause));
+                wait.PauseDuration = ExplodeAt;
+
+                var boom = (MMF_Events)_feel.AddFeedback(typeof(MMF_Events));
+                boom.PlayEvents = new UnityEvent();
+                boom.PlayEvents.AddListener(Explode);
+
+                var big = (MMF_CameraShake)_feel.AddFeedback(typeof(MMF_CameraShake));
+                big.CameraShakeProperties = new MMCameraShakeProperties(0.65f, 0.75f, 38f);
+
+                _feel.Initialization();
+            }
+            _feel.PlayFeedbacks();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("Feel gagal dijalankan, memakai pewaktu cadangan: " + e.Message);
+        }
+    }
+
+    // Ledakan: bola lenyap, bola api besar, gelombang kejut, bunga api, asap tebal, kilatan cahaya.
+    void Explode()
+    {
+        if (_exploded) return;
+        _exploded = true;
+        if (_r != null) _r.enabled = false;
+        if (_flames != null) foreach (var f in _flames) f.gameObject.SetActive(false);
+
+        Vector3 p = transform.position;
+        Burst(p, 90, new Color(1f, 0.5f, 0.12f), new Color(1f, 0.9f, 0.4f), 0.9f, 0.9f, 5.5f, 0.3f, -0.1f, 0.7f);        // bola api
+        Burst(p, 50, new Color(1f, 0.95f, 0.6f), new Color(1f, 0.55f, 0.2f), 0.15f, 1.0f, 11f, 0.2f, 1.6f, 0.15f);      // bunga api
+        Burst(p, 35, new Color(0.12f, 0.11f, 0.13f, 0.9f), new Color(0.4f, 0.38f, 0.42f, 0f), 1.4f, 2.0f, 2.2f, 0.6f, -0.3f, 0.8f); // asap
+        Shockwave(p);
+        Flash(p);
+        StoveSfx.PlayExplosion();
+    }
+
+    static void Shockwave(Vector3 pos)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Object.Destroy(go.GetComponent<Collider>());
+        go.name = "Gelombang";
+        go.transform.position = pos;
+        var rend = go.GetComponent<Renderer>();
+        rend.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.85f, 0.5f, 0.8f) };
+        rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        go.AddComponent<ExpandFade>();
+    }
+
+    static void Flash(Vector3 pos)
+    {
+        var go = new GameObject("KilatLedakan");
+        go.transform.position = pos + Vector3.up * 1.2f;
+        var l = go.AddComponent<Light>();
+        l.type = LightType.Point;
+        l.color = new Color(1f, 0.7f, 0.3f);
+        l.range = 9f;
+        l.intensity = 6f;
+        go.AddComponent<ExpandFade>().flashLight = l;
+    }
+
+    // Membesar sambil memudar, lalu hancur sendiri (gelombang kejut dan kilatan).
+    class ExpandFade : MonoBehaviour
+    {
+        public Light flashLight;
+        float _t;
+        Renderer _rend;
+        const float Life = 0.45f;
+        void Awake() { _rend = GetComponent<Renderer>(); }
+        void Update()
+        {
+            _t += Time.deltaTime;
+            float k = Mathf.Clamp01(_t / Life);
+            if (_rend != null)
+            {
+                float s = Mathf.Lerp(0.6f, 7f, 1f - (1f - k) * (1f - k));
+                transform.localScale = new Vector3(s, 0.02f, s);
+                Color c = _rend.sharedMaterial.color; c.a = 0.8f * (1f - k); _rend.sharedMaterial.color = c;
+            }
+            if (flashLight != null) flashLight.intensity = 6f * (1f - k);
+            if (k >= 1f) Destroy(gameObject);
+        }
     }
 
     static void Burst(Vector3 pos, int count, Color from, Color to, float size, float life, float speed, float radius, float gravity, float sizeVar)
