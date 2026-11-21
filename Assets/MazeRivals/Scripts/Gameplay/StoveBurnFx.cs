@@ -46,6 +46,7 @@ public class StoveBurnFx : MonoBehaviour
         Burst(p, 45, new Color(1f, 0.55f, 0.15f), new Color(1f, 0.9f, 0.4f), 0.35f, 0.9f, 3.5f, 0.2f, -0.2f, 0.28f);   // api
         Burst(p, 25, new Color(1f, 0.95f, 0.5f), new Color(1f, 0.6f, 0.2f), 0.12f, 0.6f, 6.5f, 0.1f, 1.2f, 0.12f);     // bunga api
         Burst(p, 20, new Color(0.15f, 0.14f, 0.17f, 0.85f), new Color(0.35f, 0.34f, 0.38f, 0f), 0.9f, 1.8f, 1.2f, 0.5f, -0.35f, 0.5f); // asap
+        StoveSfx.PlayBurn();
         enabled = true;
     }
 

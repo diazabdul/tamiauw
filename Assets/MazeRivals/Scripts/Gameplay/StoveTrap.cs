@@ -47,6 +47,7 @@ public class StoveTrap : MonoBehaviour
         if (_phase != Phase.Idle) return;
         _phase = Phase.Warning;
         _timer = warningTime;
+        if (All.Count > 0 && All[0] == this) StoveSfx.PlayWarning();   // satu desis untuk semua kompor
     }
 
     public void ForceReset()
@@ -71,7 +72,7 @@ public class StoveTrap : MonoBehaviour
             _timer -= Time.deltaTime;
             if (_timer <= 0f)
             {
-                if (_phase == Phase.Warning) { _phase = Phase.Active; _timer = activeTime; }
+                if (_phase == Phase.Warning) { _phase = Phase.Active; _timer = activeTime; if (All.Count > 0 && All[0] == this) StoveSfx.PlayIgnite(); }
                 else { _phase = Phase.Idle; _timer = 0f; }
             }
         }

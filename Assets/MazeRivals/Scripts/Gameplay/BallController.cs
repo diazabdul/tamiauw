@@ -30,6 +30,7 @@ public class BallController : MonoBehaviour
 
     public float BoostCooldownRemaining => _boostCooldownTimer;
     public BallState State => _state;
+    public float LastBoostTime { get; private set; } = -10f;
     public float Radius { get { Init(); return _radius; } }
 
     public void Inject(IBallInput input) => _input = input;
@@ -49,6 +50,7 @@ public class BallController : MonoBehaviour
         _col = GetComponent<SphereCollider>();
         float scale = Mathf.Max(transform.lossyScale.x, transform.lossyScale.y, transform.lossyScale.z);
         _radius = _col.radius * scale;
+        if (GetComponent<BallTrail>() == null) gameObject.AddComponent<BallTrail>();
         EnterKinematic();
     }
 
@@ -213,6 +215,7 @@ public class BallController : MonoBehaviour
                     dir = Vector2.up;
 
                 Sfx.Play(SfxId.BallBoost);
+                LastBoostTime = Time.time;
                 body.velocity += dir * config.boostForce;
                 _speedCap = Mathf.Max(_speedCap, body.velocity.magnitude);
                 _boostCooldownTimer = config.boostCooldown;

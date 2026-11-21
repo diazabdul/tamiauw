@@ -76,8 +76,11 @@ public class RoundManager : MonoBehaviour
 
     public void SetBallStartPosition(Vector3 pos) => _ballStartPlane = new Vector2(pos.x, pos.z);
 
+    string _recordKey;
+
     public void OnLevelLoaded(LevelData level)
     {
+        _recordKey = level.levelName;
         _ballStartPlane = new Vector2(level.ballSpawnPosition.x, level.ballSpawnPosition.z);
         _roundDuration = level.roundDuration > 0f ? level.roundDuration : config.roundDuration;
 
@@ -126,6 +129,8 @@ public class RoundManager : MonoBehaviour
 
         // Bind new
         _finishZone = FindObjectOfType<FinishZone>();
+        if (_finishZone != null && _finishZone.GetComponentInChildren<FinishFlag>() == null)
+            _finishZone.gameObject.AddComponent<FinishFlag>();
         if (_finishZone != null)
             _finishZone.onBallFinish.AddListener(OnBallFinish);
 
@@ -429,6 +434,7 @@ public class RoundManager : MonoBehaviour
         bool ballIsPlayerA = !_playerAIsTable;
         scoreManager.AddWin(ballIsPlayerA);
         scoreManager.RecordFinishTime(ballIsPlayerA, elapsed);
+        LevelRecords.Submit(_recordKey, elapsed);
 
         string winner = ballIsPlayerA ? "Pemain A" : "Pemain B";
         Debug.Log("BALL FINISH! " + winner + " (BALL) menang ronde " + _currentRound
