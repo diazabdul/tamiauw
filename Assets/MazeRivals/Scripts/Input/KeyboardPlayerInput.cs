@@ -16,6 +16,9 @@ public class KeyboardPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenu
     public KeyCode RightKey => rightKey;
     public KeyCode SkillKey => skillKey;
 
+    // Pengali sensitivitas dari Settings (diatur InputProvider).
+    public float SensitivityScale { get; set; } = 1f;
+
     Vector2 _currentTilt;
     Vector2 _rawInput;
 
@@ -46,7 +49,8 @@ public class KeyboardPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenu
 
         _rawInput = new Vector2(targetX, targetY);
 
-        _currentTilt.x = Mathf.MoveTowards(_currentTilt.x, targetX, tiltSpeed * Time.deltaTime);
-        _currentTilt.y = Mathf.MoveTowards(_currentTilt.y, targetY, tiltSpeed * Time.deltaTime);
+        float step = tiltSpeed * SensitivityScale * Time.deltaTime;
+        _currentTilt.x = Mathf.MoveTowards(_currentTilt.x, targetX, step);
+        _currentTilt.y = Mathf.MoveTowards(_currentTilt.y, targetY, step);
     }
 }

@@ -18,17 +18,10 @@ public class LevelCardUI : MonoBehaviour
         if (nameText != null) nameText.text = level.levelName;
         if (infoText != null)
         {
-            // Tingkat kesulitan diambil dari kata pertama deskripsi ("Mudah." / "Sulit.").
-            string diff = "";
-            if (!string.IsNullOrEmpty(level.description))
-            {
-                int dot = level.description.IndexOf('.');
-                string first = dot > 0 ? level.description.Substring(0, dot) : "";
-                if (first == "Mudah" || first == "Sulit") diff = first + "  |  ";
-            }
-            string skill = level.skillsEnabled ? "Skill aktif" : "Tanpa skill";
-            string text = diff + skill + "  |  " + Mathf.RoundToInt(roundDuration) + " s per ronde";
-            if (LevelRecords.TryGet(level.levelName, out float best)) text += "\nRekor: " + best.ToString("F1") + " s";
+            string d = LevelDisplay.Difficulty(level);
+            string diff = d.Length > 0 ? d + "  |  " : "";
+            string text = diff + LevelDisplay.SkillLabel(level) + "  |  " + Mathf.RoundToInt(roundDuration) + " sec";
+            if (LevelRecords.TryGet(level.levelName, out float best)) text += "\nBEST " + LevelDisplay.FormatTime(best);
             infoText.text = text;
         }
         if (thumbnail != null) thumbnail.enabled = false;

@@ -4,7 +4,6 @@ using UnityEngine.UI;
 public class HomeScreenUI : MenuScreenBase
 {
     [SerializeField] Button playButton;
-    [Tooltip("Settings belum dibuat (fase 2): tombol ditampilkan tapi tidak bisa dipilih.")]
     [SerializeField] Button settingsButton;
     [SerializeField] Button quitButton;
 
@@ -13,7 +12,7 @@ public class HomeScreenUI : MenuScreenBase
     void Awake()
     {
         if (playButton != null) playButton.onClick.AddListener(() => Flow.Show(MenuScreen.CatSelect));
-        if (settingsButton != null) settingsButton.interactable = false;
+        if (settingsButton != null) settingsButton.onClick.AddListener(() => SettingsOverlay.Open());
         if (quitButton != null) quitButton.onClick.AddListener(Quit);
     }
 
@@ -24,7 +23,7 @@ public class HomeScreenUI : MenuScreenBase
 
     void Update()
     {
-        if (Inputs == null) return;
+        if (Inputs == null || SettingsOverlay.IsOpen || Time.frameCount - SettingsOverlay.LastCloseFrame <= 1) return;
         IMenuInput input = Inputs.MenuAny;
 
         _list.Step(-input.VerticalStep);

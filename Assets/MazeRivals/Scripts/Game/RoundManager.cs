@@ -200,6 +200,13 @@ public class RoundManager : MonoBehaviour
     {
         bool firstRound = _currentRound == 0;
         _state = GameState.Intro;
+
+        // Panduan singkat tampil sekali sebelum match pertama (bisa dilewati; dibuka lagi dari menu Pause).
+        if (firstRound && !GameSettings.HowToPlaySeen)
+        {
+            HowToPlayOverlay.Open(StartRound);
+            return;
+        }
         gameUI.HideAll();
         SetTimeScale(1f);   // efek dunia (api, gelembung, dll) tetap hidup selama intro; input masih terkunci
 

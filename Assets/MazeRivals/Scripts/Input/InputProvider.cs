@@ -19,6 +19,15 @@ public class InputProvider : MonoBehaviour
 
     void Awake() => Instance = this;
 
+    void Update()
+    {
+        float a = GameSettings.GetSensitivity(true), b = GameSettings.GetSensitivity(false);
+        if (playerAKeyboard != null) playerAKeyboard.SensitivityScale = a;
+        if (playerBKeyboard != null) playerBKeyboard.SensitivityScale = b;
+        if (playerAArduino != null) playerAArduino.SensitivityScale = a;
+        if (playerBArduino != null) playerBArduino.SensitivityScale = b;
+    }
+
     void OnDestroy()
     {
         if (Instance == this) Instance = null;

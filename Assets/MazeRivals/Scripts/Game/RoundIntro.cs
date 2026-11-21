@@ -74,7 +74,7 @@ public class RoundIntro : MonoBehaviour
         }
         else
         {
-            SetBanner(null, "RONDE " + round + " / " + totalRounds, 0f);
+            SetBanner(null, "ROUND " + round + " / " + totalRounds, 0f);
             yield return Banner(0.9f);
         }
 
@@ -146,14 +146,9 @@ public class RoundIntro : MonoBehaviour
         for (int i = 0; i < StoveTrap.All.Count; i++) StoveTrap.All[i].Activate();
         StoveSfx.PlayFlyby();
 
-        string diff = "";
-        if (level != null && !string.IsNullOrEmpty(level.description))
-        {
-            int dot = level.description.IndexOf('.');
-            string first = dot > 0 ? level.description.Substring(0, dot) : "";
-            if (first == "Mudah" || first == "Sulit") diff = first + "  |  ";
-        }
-        string skill = level != null && level.skillsEnabled ? "Skill aktif" : "Tanpa skill";
+        string d = LevelDisplay.Difficulty(level);
+        string diff = d.Length > 0 ? d + "  |  " : "";
+        string skill = LevelDisplay.SkillLabel(level);
         SetBanner(level != null ? level.levelName.ToUpperInvariant() : "LEVEL", diff + skill, 0f);
 
         float t = 0f;
