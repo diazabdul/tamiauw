@@ -116,6 +116,7 @@ public class RoundManager : MonoBehaviour
         if (gameUI != null) gameUI.gameObject.SetActive(true);
 
         scoreManager.Reset();
+        Debug.Log("[RoundManager] OnLevelLoaded " + level.levelName + " isTutorial=" + level.isTutorial, level);
         if (level.isTutorial) { RunTutorial(surface); return; }
         StartMatch();
     }
@@ -127,6 +128,7 @@ public class RoundManager : MonoBehaviour
     {
         _state = GameState.Intro;
         gameUI.HideAll();
+        gameUI.gameObject.SetActive(false);   // tutorial tanpa HUD pertandingan
         SetTimeScale(1f);
         ResetTable();
         UpdateBallColor();

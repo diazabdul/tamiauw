@@ -30,15 +30,18 @@ public static class LevelBuilderUtil
     }
 
     // Salin Level 2 ke scene baru lalu buka. Mengembalikan scene, atau null kalau tidak aman/tidak bisa.
-    public static UnityEngine.SceneManagement.Scene? PrepareFromLevel2(string newPath)
+    public static UnityEngine.SceneManagement.Scene? PrepareFromLevel2(string newPath) => PrepareFrom(Level2Path, newPath);
+
+    // Sama seperti PrepareFromLevel2 tetapi dengan scene sumber lain (mis. Level 3 kalau Level 2 sudah tidak ada).
+    public static UnityEngine.SceneManagement.Scene? PrepareFrom(string sourcePath, string newPath)
     {
         if (EditorApplication.isPlaying || EditorApplication.isCompiling) { Log("Batal: Unity sedang Play atau compile."); return null; }
         if (AnySceneDirty()) { Log("Batal: ada scene yang belum disimpan. Simpan dulu (Ctrl+S) lalu jalankan lagi."); return null; }
-        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(Level2Path) == null) { Log("Batal: " + Level2Path + " tidak ditemukan."); return null; }
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(sourcePath) == null) { Log("Batal: " + sourcePath + " tidak ditemukan."); return null; }
 
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(newPath) != null)
             AssetDatabase.DeleteAsset(newPath);   // bangun ulang dari awal
-        if (!AssetDatabase.CopyAsset(Level2Path, newPath)) { Log("Batal: gagal menyalin scene ke " + newPath); return null; }
+        if (!AssetDatabase.CopyAsset(sourcePath, newPath)) { Log("Batal: gagal menyalin scene ke " + newPath); return null; }
         AssetDatabase.Refresh();
         return EditorSceneManager.OpenScene(newPath, OpenSceneMode.Single);
     }

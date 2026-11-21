@@ -65,7 +65,7 @@ public class TutorialDirector : MonoBehaviour
         _tableIn.Tilt = new Vector2(Mathf.Sin(t * 2.1f), Mathf.Cos(t * 1.5f) * 0.6f) * _tiltAmp;
 
         var provider = InputProvider.Instance;
-        if (Input.GetKeyDown(KeyCode.Escape) || (provider != null && provider.MenuAny.BackPressed)) _skip = true;
+        if (!_skip && (Input.GetKeyDown(KeyCode.Escape) || (provider != null && provider.MenuAny.BackPressed))) { _skip = true; Debug.Log("[Tutorial] dilewati (Esc/Back)"); }
 
         // Lingkaran sorot mengikuti targetnya
         if (_ring != null)
@@ -110,7 +110,7 @@ public class TutorialDirector : MonoBehaviour
         Vector3 tableCenter = _surface.PlaneToWorld(Vector2.zero, 0.2f);
         var stoves = new List<StoveTrap>(StoveTrap.All);
         var holes = new List<Vector3>();
-        foreach (var fz in FindObjectsOfType<FallZone>()) holes.Add(fz.transform.position);
+        foreach (var fz in FindObjectsOfType<FallZone>()) if (fz.name.StartsWith("Lubang")) holes.Add(fz.transform.position);   // Zona_Jatuh (jaring bawah meja) bukan lubang
         var pads = new List<Vector3>();
         foreach (var z in FindObjectsOfType<TablePlaneZone>()) if (z.type == ZoneType.BoostPad) pads.Add(z.transform.position);
 
@@ -136,9 +136,41 @@ public class TutorialDirector : MonoBehaviour
         _ball.ResetTo(start);
         HideRing();
 
-        // Autopilot
-        bool padShown = false, stoveShown = false, holeShown = false;
-        bool halting = false;
+        // Tur fitur: bola diam, sorotan berpindah ke tiap benda
+        _ballIn.Move = Vector2.zero;
+        _tiltAmp = 0.12f;
+        if (pads.Count > 0 && !_skip)
+        {
+            Vector3 pp = pads[0];
+            ShowCaption("BOOST PAD", "Roll over it and tap the skill key (R Shift) for a speed burst!", UiKit.Gold, 0f);
+            SetRing(() => pp + Vector3.up * 0.2f, 300f);
+            yield return Wait(3.2f);
+        }
+        if (holes.Count > 0 && !_skip)
+        {
+            Vector3 hp = NearestOf(_surface, start, holes);
+            ShowCaption("HOLES", "Fall in and you lose a life. Three lives per round.", UiKit.Pink, 0f);
+            SetRing(() => hp + Vector3.up * 0.2f, 260f);
+            yield return Wait(3.2f);
+        }
+        if (stoves.Count > 0 && !_skip)
+        {
+            StoveTrap st = stoves[0];
+            ShowCaption("TABLE CAT TRAP", "Press the skill key (Q) to light the stoves!", UiKit.Pink, 0f);
+            SetRing(() => st.transform.position + Vector3.up * 0.3f, 300f);
+            yield return Wait(2.2f);
+            _tableIn.PressSkill();
+            ShowCaption("HOT STOVES", "A burning stove sends the ball flying. Wait for it to cool.", UiKit.Orange, 0f);
+            yield return Wait(1.6f);
+            float guard = 0f;
+            while (!_skip && guard < 6f && AnyStoveHot(stoves)) { guard += Time.deltaTime; yield return null; }
+        }
+        HideRing();
+
+        // Autopilot ke bendera
+        ShowCaption("THE RUN", "Now the ball cat races to the flag. Watch the boost!", UiKit.Orange, 0f);
+        _tiltAmp = 0.18f;
+        _ballIn.PressSkill();
         float elapsed = 0f;
         Vector2 lastSafe = start;
         float safeTimer = 0f;
@@ -162,50 +194,11 @@ public class TutorialDirector : MonoBehaviour
 
             Vector2 target = route[Mathf.Min(near + 2, route.Count - 1)];
             Vector2 dir = target - p;
-            _ballIn.Move = halting || dir.sqrMagnitude < 0.0001f ? Vector2.zero : -dir.normalized;   // Move = kebalikan arah dorong
-
-            // Boost pad
-            if (!padShown && Near(_surface, p, pads, 3.4f))
-            {
-                padShown = true;
-                ShowCaption("BOOST", "Ball cat taps the skill key (R Shift) for a speed burst!", UiKit.Gold, 0f);
-                SetRing(() => _ball.transform.position + Vector3.up * 0.3f, 200f);
-                _ballIn.PressSkill();
-                StartCoroutine(HideLater(2.8f));
-            }
-
-            // Lubang
-            if (!holeShown && Near(_surface, p, holes, 4.2f))
-            {
-                holeShown = true;
-                ShowCaption("HOLES", "Fall in and you lose a life. Three lives per round.", UiKit.Pink, 0f);
-                Vector3 hp = NearestOf(_surface, p, holes);
-                SetRing(() => hp + Vector3.up * 0.2f, 240f);
-                StartCoroutine(HideLater(2.8f));
-            }
-
-            // Kompor: meja menekan Trap, bola menunggu sampai dingin
-            if (!stoveShown && stoves.Count > 0 && NearStove(_surface, p, stoves, 5.0f))
-            {
-                stoveShown = true;
-                halting = true;
-                _ballIn.Move = Vector2.zero;
-                StoveTrap st = stoves[0];
-                ShowCaption("TABLE CAT", "Press the skill key (Q) to light the stoves!", UiKit.Pink, 0f);
-                SetRing(() => st.transform.position + Vector3.up * 0.3f, 300f);
-                yield return Wait(1.4f);
-                _tableIn.PressSkill();
-                ShowCaption("HOT STOVES", "A burning stove sends the ball flying. Wait for it to cool.", UiKit.Orange, 0f);
-                yield return Wait(1.2f);
-                float guard = 0f;
-                while (!_skip && guard < 6f && AnyStoveHot(stoves)) { guard += Time.deltaTime; yield return null; }
-                HideRing();
-                _caption.gameObject.SetActive(false);
-                halting = false;
-            }
+            _ballIn.Move = dir.sqrMagnitude < 0.0001f ? Vector2.zero : -dir.normalized;   // Move = kebalikan arah dorong
             yield return null;
         }
 
+        Debug.Log("[Tutorial] autopilot selesai: finished=" + _finished + " skip=" + _skip + " elapsed=" + elapsed.ToString("F1"));
         _ballIn.Move = Vector2.zero;
         if (finish != null) finish.onBallFinish.RemoveListener(OnFinish);
         if (!_skip)
@@ -218,7 +211,7 @@ public class TutorialDirector : MonoBehaviour
         Done();
     }
 
-    void OnFinish() { _finished = true; }
+    void OnFinish() { _finished = true; Debug.Log("[Tutorial] bola mencapai finish"); }
 
     void Done()
     {
