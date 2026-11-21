@@ -44,15 +44,51 @@ public static class UiKit
         }
     }
 
+    static UiSkin _skin;
+    public static UiSkin Skin => _skin != null ? _skin : (_skin = Resources.Load<UiSkin>("UiSkin"));
+
     public static TMP_FontAsset Font
     {
         get
         {
+            if (Skin != null && Skin.bodyFont != null) return Skin.bodyFont;
             if (_font != null) return _font;
             foreach (var t in Object.FindObjectsOfType<TMP_Text>(true))
                 if (t != null && t.font != null) { _font = t.font; break; }
             return _font;
         }
+    }
+
+    public static TMP_FontAsset DisplayFont => Skin != null && Skin.displayFont != null ? Skin.displayFont : Font;
+
+    // Gambar bersprite (9-slice bila sliced). Kalau sprite kosong, jatuh ke kotak bulat polos.
+    public static Image Sprite_(Transform parent, string name, Sprite sprite, Color color, Vector2 size, Vector2 pos, bool sliced = true)
+    {
+        if (sprite == null) return Fill(parent, name, color, size, pos);
+        var rt = Rect(parent, name, size, pos);
+        var img = rt.gameObject.AddComponent<Image>();
+        img.sprite = sprite;
+        img.type = sliced ? Image.Type.Sliced : Image.Type.Simple;
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    public static Image KeyCap(Transform parent, string label, Vector2 pos, float size = 26f)
+    {
+        float w = Mathf.Max(60f, 34f + label.Length * size * 0.62f);
+        var img = Skin != null && Skin.keycap != null
+            ? Sprite_(parent, "Key_" + label, Skin.keycap, Color.white, new Vector2(w, 58f), pos)
+            : Fill(parent, "Key_" + label, Cream, new Vector2(w, 58f), pos);
+        Text(img.transform, "L", label, size, Ink, new Vector2(w, 52f), new Vector2(0f, 3f));
+        return img;
+    }
+
+    public static Image ButtonBox(Transform parent, string label, Color color, Vector2 size, Vector2 pos, float fontSize = 34f)
+    {
+        var img = Sprite_(parent, "Btn_" + label, Skin != null ? Skin.button : null, color, size, pos);
+        Text(img.transform, "L", label, fontSize, Ink, size, new Vector2(0f, 5f), TextAlignmentOptions.Center, false, true);
+        return img;
     }
 
     public static Canvas NewCanvas(string name, int order, Transform parent)
@@ -94,17 +130,20 @@ public static class UiKit
     // Panel krem dengan garis tepi ink; mengembalikan RectTransform isi.
     public static RectTransform Panel(Transform parent, string name, Vector2 size, Vector2 pos, Color fill, float border = 5f)
     {
+        if (Skin != null && Skin.panelModal != null)
+            return (RectTransform)Sprite_(parent, name, Skin.panelModal, Color.white, size, pos).transform;
         var outer = Fill(parent, name, Ink, size, pos);
         var inner = Fill(outer.transform, "Fill", fill, size - Vector2.one * border * 2f, Vector2.zero);
         return (RectTransform)inner.transform;
     }
 
     public static TMP_Text Text(Transform parent, string name, string text, float size, Color color, Vector2 box, Vector2 pos,
-                                TextAlignmentOptions align = TextAlignmentOptions.Center, bool bold = true)
+                                TextAlignmentOptions align = TextAlignmentOptions.Center, bool bold = true, bool display = false)
     {
         var rt = Rect(parent, name, box, pos);
         var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        if (Font != null) t.font = Font;
+        var f = display ? DisplayFont : Font;
+        if (f != null) t.font = f;
         t.text = text;
         t.fontSize = size;
         t.color = color;
@@ -112,16 +151,22 @@ public static class UiKit
         t.enableWordWrapping = true;
         t.overflowMode = TextOverflowModes.Overflow;
         t.raycastTarget = false;
-        if (bold) t.fontStyle = FontStyles.Bold;
+        if (bold && !display) t.fontStyle = FontStyles.Bold;
         return t;
     }
 
     // Pil kecil berwarna dengan teks, ukuran mengikuti panjang teks.
     public static void Chip(Transform parent, string label, Color fill, Color textColor, Vector2 pos, float size = 24f)
     {
-        float w = 30f + label.Length * size * 0.58f;
+        float w = 44f + label.Length * size * 0.6f;
+        if (Skin != null && Skin.badge != null)
+        {
+            var b = Sprite_(parent, "Chip_" + label, Skin.badge, fill, new Vector2(w, size + 26f), pos);
+            Text(b.transform, "Label", label, size, textColor, new Vector2(w, size + 20f), new Vector2(0f, 3f), TextAlignmentOptions.Center, false, true);
+            return;
+        }
         var outer = Fill(parent, "Chip_" + label, Ink, new Vector2(w, size + 20f), pos);
         Fill(outer.transform, "Fill", fill, new Vector2(w - 6f, size + 14f), Vector2.zero);
-        Text(outer.transform, "Label", label, size, textColor, new Vector2(w, size + 20f), Vector2.zero);
+        Text(outer.transform, "Label", label, size, textColor, new Vector2(w, size + 20f), Vector2.zero, TextAlignmentOptions.Center, false, true);
     }
 }
