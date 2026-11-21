@@ -117,6 +117,25 @@ public class TutorialDirector : MonoBehaviour
         _table.Inject(_tableIn);
         _ball.Inject(_ballIn);
 
+        int part = GameSceneLoader.TutorialPart;
+        var oil = new List<TablePlaneZone>();
+        var glue = new List<TablePlaneZone>();
+        foreach (var z in FindObjectsOfType<TablePlaneZone>())
+        {
+            if (z.type == ZoneType.Slippery) oil.Add(z);
+            else if (z.type == ZoneType.Sticky) glue.Add(z);
+        }
+        if (part == 2)
+        {
+            if (finish != null) finish.onBallFinish.RemoveListener(OnFinish);
+            yield return Hazards(start, stoves, oil, glue);
+            Done();
+            yield break;
+        }
+        // Bagian 1: minyak dan lem disembunyikan supaya jalur bola bersih
+        foreach (var z in oil) z.gameObject.SetActive(false);
+        foreach (var z in glue) z.gameObject.SetActive(false);
+
         // 0. Judul
         ShowCaption("TUTORIAL", "Two cats, one table. Watch how a round works.", UiKit.Gold, 0f);
         BallSpawnFx.Play(_ball.gameObject, true);
@@ -152,18 +171,6 @@ public class TutorialDirector : MonoBehaviour
             ShowCaption("HOLES", "Fall in and you lose a life. Three lives per round.", UiKit.Pink, 0f);
             SetRing(() => hp + Vector3.up * 0.2f, 260f);
             yield return Wait(3.2f);
-        }
-        if (stoves.Count > 0 && !_skip)
-        {
-            StoveTrap st = stoves[0];
-            ShowCaption("TABLE CAT TRAP", "Press the skill key (Q) to light the stoves!", UiKit.Pink, 0f);
-            SetRing(() => st.transform.position + Vector3.up * 0.3f, 300f);
-            yield return Wait(2.2f);
-            _tableIn.PressSkill();
-            ShowCaption("HOT STOVES", "A burning stove sends the ball flying. Wait for it to cool.", UiKit.Orange, 0f);
-            yield return Wait(1.6f);
-            float guard = 0f;
-            while (!_skip && guard < 6f && AnyStoveHot(stoves)) { guard += Time.deltaTime; yield return null; }
         }
         HideRing();
 
@@ -205,10 +212,59 @@ public class TutorialDirector : MonoBehaviour
         {
             ShowCaption("THE FLAG", "The first ball to reach the flag wins the round!", UiKit.Green, 0f);
             yield return Wait(2.8f);
-            ShowCaption("SWAP!", "Roles swap every round. Best of 4. Have fun!", UiKit.Gold, 0f);
-            yield return Wait(2.8f);
+            ShowCaption("SWAP!", "Roles swap every round. Best of 4.", UiKit.Gold, 0f);
+            yield return Wait(2.6f);
+            ShowCaption("MORE?", "Hazards like stoves, oil and glue: pick Hazards in the Tutorial menu.", UiKit.Pink, 0f);
+            yield return Wait(3.0f);
         }
         Done();
+    }
+
+    // Bagian 2: kompor, minyak, lem. Bola dipindahkan ke dekat tiap benda lalu didorong melewatinya.
+    IEnumerator Hazards(Vector2 start, List<StoveTrap> stoves, List<TablePlaneZone> oil, List<TablePlaneZone> glue)
+    {
+        _ballIn.Move = Vector2.zero;
+        _tiltAmp = 0.12f;
+        ShowCaption("HAZARDS", "Three more things that change the game.", UiKit.Gold, 0f);
+        yield return Wait(2.4f);
+
+        if (stoves.Count > 0 && !_skip)
+        {
+            StoveTrap st = stoves[0];
+            _ball.ResetTo(_surface.WorldToPlane(st.transform.position));
+            ShowCaption("STOVE TRAP", "Table cat taps the skill key (Q) to light the stoves!", UiKit.Pink, 0f);
+            SetRing(() => st.transform.position + Vector3.up * 0.3f, 300f);
+            yield return Wait(2.4f);
+            _tableIn.PressSkill();
+            ShowCaption("HOT STOVE", "A burning stove sends the ball flying. Don't sit on it!", UiKit.Orange, 0f);
+            yield return Wait(1.6f);
+            float guard = 0f;
+            while (!_skip && guard < 6f && AnyStoveHot(stoves)) { guard += Time.deltaTime; yield return null; }
+            yield return Wait(1.2f);
+        }
+        if (oil.Count > 0 && !_skip)
+            yield return Demo(oil[0], "OIL SLICK", "The ball slides and is hard to steer. Plan your turns early!", UiKit.Orange);
+        if (glue.Count > 0 && !_skip)
+            yield return Demo(glue[0], "GLUE", "Sticky glue slows the ball down. Use the boost to escape!", UiKit.Pink);
+        HideRing();
+        if (!_skip)
+        {
+            ShowCaption("READY?", "That's everything. Good luck, cats!", UiKit.Green, 0f);
+            yield return Wait(2.6f);
+        }
+    }
+
+    IEnumerator Demo(TablePlaneZone zone, string title, string body, Color accent)
+    {
+        Vector2 zp = _surface.WorldToPlane(zone.transform.position);
+        _ball.ResetTo(zp + new Vector2(3.8f, 0f));
+        ShowCaption(title, body, accent, 0f);
+        SetRing(() => zone.transform.position + Vector3.up * 0.2f, 300f);
+        yield return Wait(1.0f);
+        _ballIn.Move = new Vector2(1f, 0f);        // dorong ke arah -x (Move = kebalikan dorongan)
+        yield return Wait(3.4f);
+        _ballIn.Move = Vector2.zero;
+        yield return Wait(0.8f);
     }
 
     void OnFinish() { _finished = true; Debug.Log("[Tutorial] bola mencapai finish"); }

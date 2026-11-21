@@ -55,6 +55,7 @@ public class LevelSelectUI : MenuScreenBase
         if (tutorial != null && !GameSettings.TutorialSeen)
         {
             GameSceneLoader.AfterTutorial = level;
+            GameSceneLoader.TutorialPart = 1;
             GameSceneLoader.TutorialReturnScreen = MenuScreen.LevelSelect;
             Loader.LoadLevel(tutorial);
             return;

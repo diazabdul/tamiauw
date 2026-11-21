@@ -8,7 +8,7 @@ public class HomeScreenUI : MenuScreenBase
     [SerializeField] Button quitButton;
 
     readonly MenuButtonList _list = new MenuButtonList();
-    Button _tutorialButton;
+    Button _tutorialButton, _hazardsButton;
 
     void Awake()
     {
@@ -27,15 +27,25 @@ public class HomeScreenUI : MenuScreenBase
         if (text != null) text.text = "Tutorial";
         _tutorialButton.transform.SetSiblingIndex(settingsButton.transform.GetSiblingIndex());
         _tutorialButton.onClick.RemoveAllListeners();
-        _tutorialButton.onClick.AddListener(PlayTutorial);
+        _tutorialButton.onClick.AddListener(() => PlayTutorial(1));
         _tutorialButton.gameObject.SetActive(Loader != null && Loader.Registry != null && Loader.Registry.Tutorial != null);
+
+        _hazardsButton = Instantiate(settingsButton, settingsButton.transform.parent);
+        _hazardsButton.name = "Btn_Hazards";
+        var htext = _hazardsButton.GetComponentInChildren<TMPro.TMP_Text>(true);
+        if (htext != null) htext.text = "Hazards Tutorial";
+        _hazardsButton.transform.SetSiblingIndex(settingsButton.transform.GetSiblingIndex());
+        _hazardsButton.onClick.RemoveAllListeners();
+        _hazardsButton.onClick.AddListener(() => PlayTutorial(2));
+        _hazardsButton.gameObject.SetActive(_tutorialButton.gameObject.activeSelf);
     }
 
-    void PlayTutorial()
+    void PlayTutorial(int part)
     {
         LevelData tutorial = Loader != null && Loader.Registry != null ? Loader.Registry.Tutorial : null;
         if (tutorial == null || Loader.IsLoading) return;
         GameSceneLoader.AfterTutorial = null;
+        GameSceneLoader.TutorialPart = part;
         GameSceneLoader.TutorialReturnScreen = MenuScreen.Home;
         Loader.LoadLevel(tutorial);
     }
@@ -43,7 +53,7 @@ public class HomeScreenUI : MenuScreenBase
     protected override void OnEnter()
     {
         EnsureTutorialButton();
-        _list.Set(new[] { playButton, _tutorialButton, settingsButton, quitButton });
+        _list.Set(new[] { playButton, _tutorialButton, _hazardsButton, settingsButton, quitButton });
     }
 
     void Update()
