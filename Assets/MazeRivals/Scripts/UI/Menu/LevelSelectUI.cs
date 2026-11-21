@@ -48,7 +48,18 @@ public class LevelSelectUI : MenuScreenBase
 
     void Play(LevelData level)
     {
-        if (Loader != null && !Loader.IsLoading) Loader.LoadLevel(level);
+        if (Loader == null || Loader.IsLoading) return;
+
+        // Pertama kali bermain: tonton tutorial dulu, lalu level yang dipilih dimuat otomatis.
+        LevelData tutorial = Loader.Registry != null ? Loader.Registry.Tutorial : null;
+        if (tutorial != null && !GameSettings.TutorialSeen)
+        {
+            GameSceneLoader.AfterTutorial = level;
+            GameSceneLoader.TutorialReturnScreen = MenuScreen.LevelSelect;
+            Loader.LoadLevel(tutorial);
+            return;
+        }
+        Loader.LoadLevel(level);
     }
 
     void Update()

@@ -66,6 +66,12 @@ public static class GameSettings
         set { PlayerPrefs.SetInt(P + "howto", value ? 1 : 0); }
     }
 
+    public static bool TutorialSeen
+    {
+        get => PlayerPrefs.GetInt(P + "tutorial", 0) == 1;
+        set { PlayerPrefs.SetInt(P + "tutorial", value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+
     public static void ResetAll()
     {
         foreach (var k in new[] { "nameA", "nameB", "sensA", "sensB", "fullscreen" })

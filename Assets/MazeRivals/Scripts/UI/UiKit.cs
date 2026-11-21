@@ -44,6 +44,29 @@ public static class UiKit
         }
     }
 
+    static Sprite _ring;
+    public static Sprite RingSprite
+    {
+        get
+        {
+            if (_ring != null) return _ring;
+            const int S = 128; const float Rout = 60f, Rin = 48f;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(S * 0.5f, S * 0.5f));
+                    float a = Mathf.Clamp01(Rout - d + 0.5f) * Mathf.Clamp01(d - Rin + 0.5f);
+                    px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            _ring = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
+            return _ring;
+        }
+    }
+
     static UiSkin _skin;
     public static UiSkin Skin => _skin != null ? _skin : (_skin = Resources.Load<UiSkin>("UiSkin"));
 

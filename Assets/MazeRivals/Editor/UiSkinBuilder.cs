@@ -28,6 +28,7 @@ public static class UiSkinBuilder
         changed |= Set(ref skin.badge, "ui_badge");
         changed |= Set(ref skin.keycap, "ui_keycap");
         changed |= Set(ref skin.input, "ui_input");
+        changed |= Set(ref skin.banner, "ui_banner");
         changed |= Set(ref skin.sliderTrack, "ui_slider_track");
         changed |= Set(ref skin.sliderFill, "ui_slider_fill");
         changed |= Set(ref skin.sliderHandle, "ui_slider_handle");

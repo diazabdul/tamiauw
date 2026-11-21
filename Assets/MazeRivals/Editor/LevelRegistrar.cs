@@ -64,6 +64,8 @@ public static class LevelRegistrar
             LevelBuilderUtil.Log("Terdaftar: " + Infos[i].name + (Infos[i].skills ? " (dengan skill)" : " (tanpa skill)"));
         }
 
+        RegisterTutorial(list);
+
         if (list.Count == 0) { LevelBuilderUtil.Log("Tidak ada level yang terdaftar."); return; }
         var rso = new SerializedObject(registry);
         var arr = rso.FindProperty("levels");
@@ -73,5 +75,42 @@ public static class LevelRegistrar
         EditorUtility.SetDirty(registry);
         AssetDatabase.SaveAssets();
         LevelBuilderUtil.Log("Registry berisi " + list.Count + " level.");
+    }
+
+    // Level 0 (tutorial): tersembunyi di Level Select, dipakai TutorialDirector.
+    static void RegisterTutorial(List<LevelData> list)
+    {
+        string scenePath = LevelBuilderUtil.Folder + "/Level 0.unity";
+        var sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath);
+        if (sceneAsset == null) { LevelBuilderUtil.Log("Lewati Level 0 (tutorial): scene belum ada."); return; }
+
+        string dataPath = DataDir + "/Level_0.asset";
+        var data = AssetDatabase.LoadAssetAtPath<LevelData>(dataPath);
+        if (data == null) { data = ScriptableObject.CreateInstance<LevelData>(); AssetDatabase.CreateAsset(data, dataPath); }
+
+        var so = new SerializedObject(data);
+        so.FindProperty("levelName").stringValue = "Tutorial";
+        so.FindProperty("description").stringValue = "Watch how a round works.";
+        so.FindProperty("skillsEnabled").boolValue = true;
+        so.FindProperty("roundDuration").floatValue = 120f;
+        so.FindProperty("ambience").enumValueIndex = 1;
+        so.FindProperty("hiddenInMenu").boolValue = true;
+        so.FindProperty("isTutorial").boolValue = true;
+        so.FindProperty("ballSpawnPosition").vector3Value = new Vector3(10.5f, 6.5f, 5.45f);
+        so.FindProperty("maxPitch").floatValue = 12f;
+        so.FindProperty("maxRoll").floatValue = 12f;
+        var sceneProp = so.FindProperty("scene");
+        if (sceneProp != null)
+        {
+            var assetProp = sceneProp.FindPropertyRelative("asset");
+            var guidProp = sceneProp.FindPropertyRelative("guid");
+            if (assetProp != null) assetProp.objectReferenceValue = sceneAsset;
+            if (guidProp != null) guidProp.stringValue = AssetDatabase.AssetPathToGUID(scenePath);
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(data);
+        LevelBuilderUtil.AddToBuildSettings(scenePath);
+        list.Add(data);
+        LevelBuilderUtil.Log("Terdaftar: Level 0 (tutorial, tersembunyi)");
     }
 }

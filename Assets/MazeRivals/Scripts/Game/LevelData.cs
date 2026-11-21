@@ -16,6 +16,9 @@ public class LevelData : ScriptableObject
     [Tooltip("Level uji: tidak ditampilkan di Level Select, tapi tetap bisa dimainkan lewat Play Current Scene.")]
     public bool hiddenInMenu;
 
+    [Tooltip("Level tutorial (cutscene autopilot). Dimainkan lewat TutorialDirector, bukan sebagai match.")]
+    public bool isTutorial;
+
     // Hanya diisi saat runtime oleh Play Current Scene (level uji yang belum terdaftar). Tidak ikut tersimpan.
     [System.NonSerialized] public string sceneNameOverride;
 

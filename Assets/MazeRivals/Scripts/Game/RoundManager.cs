@@ -116,7 +116,42 @@ public class RoundManager : MonoBehaviour
         if (gameUI != null) gameUI.gameObject.SetActive(true);
 
         scoreManager.Reset();
+        if (level.isTutorial) { RunTutorial(surface); return; }
         StartMatch();
+    }
+
+    TutorialDirector _tutorial;
+
+    // Level 0: tidak ada match. Bola dan meja dijalankan autopilot oleh TutorialDirector.
+    void RunTutorial(TableSurface surface)
+    {
+        _state = GameState.Intro;
+        gameUI.HideAll();
+        SetTimeScale(1f);
+        ResetTable();
+        UpdateBallColor();
+        ballController.PlaceAtRest(_ballStartPlane);
+        CatStageEvents.RaiseRoundStarted(true);
+        ApplyPlayerIdentity();
+        if (_tutorial == null) _tutorial = gameObject.AddComponent<TutorialDirector>();
+        _tutorial.Run(ballController, _tableController, surface, FinishTutorial);
+    }
+
+    void FinishTutorial()
+    {
+        GameSettings.TutorialSeen = true;
+        GameSceneLoader loader = GameSceneLoader.Instance;
+        LevelData next = GameSceneLoader.AfterTutorial;
+        GameSceneLoader.AfterTutorial = null;
+        if (next != null && loader != null)
+        {
+            OnLevelUnloading();
+            loader.LoadLevel(next);
+        }
+        else
+        {
+            ReturnToMenu(GameSceneLoader.TutorialReturnScreen);
+        }
     }
 
     void BindZones()
@@ -148,6 +183,7 @@ public class RoundManager : MonoBehaviour
     public void OnLevelUnloading()
     {
         if (_intro != null) _intro.Cancel();
+        if (_tutorial != null) _tutorial.Cancel();
         Sfx.StopLoops();
         Sfx.Ambience(LevelAmbience.None);
         _state = GameState.Idle;
