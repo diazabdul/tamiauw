@@ -23,6 +23,9 @@ public class LevelData : ScriptableObject
     public Vector3 ballSpawnPosition = new Vector3(10.62f, 6.5f, 0);
     [TextArea] public string description;
 
+    [Tooltip("Skill Trap (meja) dan Boost (bola) aktif di level ini. Matikan untuk level perkenalan tanpa skill.")]
+    public bool skillsEnabled = true;
+
     [Tooltip("Durasi satu ronde (detik). 0 = pakai nilai dari GameConfig.")]
     public float roundDuration = 0f;
 

@@ -1414,10 +1414,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1868,10 +1864,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1937,10 +1929,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3258,10 +3246,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3444,7 +3428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 178184520c652d04896f3cff939be222, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  tablePivot: {fileID: 0}
+  tablePivot: {fileID: 1221441011}
   animator: {fileID: 1929268778}
   renderers:
   - {fileID: 1929268775}
@@ -3502,7 +3486,7 @@ Transform:
   m_GameObject: {fileID: 556725723}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.5, z: 0, w: 0.8660254}
-  m_LocalPosition: {x: -16, y: 5.8, z: 2}
+  m_LocalPosition: {x: -14, y: 5.8, z: 6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -3700,10 +3684,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4048,10 +4028,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4487,10 +4463,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4556,10 +4528,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5038,10 +5006,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5278,10 +5242,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_prop_susu_tumpah
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 77c930a04b2b25a47a42af4958e5e8a8, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 1212940712033395401, guid: 77c930a04b2b25a47a42af4958e5e8a8, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
@@ -5340,11 +5300,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68e5363635427c44c9ffee392f14d3d5, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 5.75
+      value: 5.7
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68e5363635427c44c9ffee392f14d3d5, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 10.42
+      value: 10.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68e5363635427c44c9ffee392f14d3d5, type: 3}
       propertyPath: m_LocalRotation.w
@@ -5744,10 +5704,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -6027,10 +5983,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7147,10 +7099,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7282,10 +7230,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7824,10 +7768,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7959,10 +7899,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -8112,10 +8048,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_prop_keranjang
       objectReference: {fileID: 0}
-    - target: {fileID: 7100095055214860746, guid: 78f5deeb9ff4c6a4289d7a9274b3a1d1, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 7500526419831063759, guid: 78f5deeb9ff4c6a4289d7a9274b3a1d1, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
@@ -8216,10 +8148,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -8315,7 +8243,7 @@ Transform:
   m_GameObject: {fileID: 1221441007}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 6.15, z: 0}
+  m_LocalPosition: {x: 0, y: 6, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -9301,10 +9229,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9503,10 +9427,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9572,10 +9492,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9775,10 +9691,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9878,7 +9790,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 178184520c652d04896f3cff939be222, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  tablePivot: {fileID: 0}
+  tablePivot: {fileID: 1221441011}
   animator: {fileID: 1006437256}
   renderers:
   - {fileID: 1006437254}
@@ -9936,7 +9848,7 @@ Transform:
   m_GameObject: {fileID: 1381901967}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.5, z: 0, w: 0.8660254}
-  m_LocalPosition: {x: 16, y: 5.8, z: 2}
+  m_LocalPosition: {x: 14, y: 5.8, z: 6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -10538,19 +10450,19 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1
+      value: 0.55
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1
+      value: 0.55
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1
+      value: 0.55
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2.46
+      value: 7.4
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalPosition.y
@@ -10558,7 +10470,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 10.68
+      value: -9.4
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalRotation.w
@@ -10588,10 +10500,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
-      propertyPath: m_ConstrainProportionsScale
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: -6572318063433360185, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
@@ -10608,26 +10516,6 @@ PrefabInstance:
       propertyPath: m_Materials.Array.data[2]
       value: 
       objectReference: {fileID: 2100000, guid: d107108909075a947944c96c72f01bca, type: 2}
-    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: -90
-      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_Name
       value: Cangkir
@@ -12306,10 +12194,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13622,10 +13506,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13959,10 +13839,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -14715,10 +14591,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -15163,10 +15035,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -15232,10 +15100,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -15579,10 +15443,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -15822,10 +15682,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -16147,10 +16003,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ktr_env_konter
       objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -16365,10 +16217,6 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
       propertyPath: m_Name
       value: ktr_env_konter
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 30a5f49d852c7064b8e57e11f6c9de84, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
