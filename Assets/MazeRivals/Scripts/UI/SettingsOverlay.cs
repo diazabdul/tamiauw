@@ -134,7 +134,7 @@ public class SettingsOverlay : MonoBehaviour
             var sk = UiKit.Skin;
             r.toggle = UiKit.Sprite_(t, "Toggle", sk != null ? sk.toggleTrack : null, UiKit.Success, new Vector2(96f, 52f), new Vector2(440f, 0f));
             r.knob = UiKit.Sprite_(r.toggle.transform, "Knob", sk != null ? sk.toggleKnob : null, Color.white, new Vector2(40f, 40f), Vector2.zero, false).rectTransform;
-            r.valueText = UiKit.Text(t, "Value", "", 30, UiKit.InkSoft, new Vector2(140, h), new Vector2(330, 0), TextAlignmentOptions.Right);
+            r.valueText = UiKit.Text(t, "Value", "", 30, UiKit.InkSoft, new Vector2(140, h), new Vector2(310, 0), TextAlignmentOptions.Right);
         }
     }
 
