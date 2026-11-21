@@ -83,30 +83,65 @@ public class StoveTrap : MonoBehaviour
         Shader sh = Shader.Find("Sprites/Default");
         _flameMat = new Material(sh) { color = FlameA };
         _ringMat = new Material(sh) { color = Burner };
-        Material baseMat = new Material(sh) { color = Cream };
-        Material coreMat = new Material(sh) { color = Burner };
+        Material bodyMat = new Material(sh) { color = Cream };
+        Material trimMat = new Material(sh) { color = new Color(0.78f, 0.86f, 0.80f) };   // mint
+        Material topMat = new Material(sh) { color = new Color(0.30f, 0.29f, 0.34f) };
+        Material grateMat = new Material(sh) { color = new Color(0.20f, 0.19f, 0.23f) };
+        Material knobMat = new Material(sh) { color = new Color(0.97f, 0.80f, 0.45f) };
 
-        // Pelat krem + cincin tungku
-        MakePart(PrimitiveType.Cylinder, "Pelat", new Vector3(0, 0.02f, 0), new Vector3(radius * 2.0f, 0.02f, radius * 2.0f), baseMat);
-        GameObject ringGo = MakePart(PrimitiveType.Cylinder, "Cincin", new Vector3(0, 0.035f, 0), new Vector3(radius * 1.55f, 0.02f, radius * 1.55f), _ringMat);
+        float s0 = radius;
+        // Badan kompor: kotak krem bersudut, pelat atas gelap, list mint di sisi
+        MakePart(PrimitiveType.Cube, "Badan", new Vector3(0, 0.07f, 0), new Vector3(s0 * 1.9f, 0.14f, s0 * 1.9f), bodyMat);
+        MakePart(PrimitiveType.Cube, "ListMint", new Vector3(0, 0.15f, 0), new Vector3(s0 * 1.96f, 0.035f, s0 * 1.96f), trimMat);
+        MakePart(PrimitiveType.Cube, "PelatAtas", new Vector3(0, 0.175f, 0), new Vector3(s0 * 1.7f, 0.02f, s0 * 1.7f), topMat);
+
+        // Mahkota tungku (bubut) + cincin yang berubah warna
+        GameObject ringGo = MakeMesh("Cincin", StoveMeshes.Lathe(new[] {
+            new Vector2(s0 * 0.34f, 0f), new Vector2(s0 * 0.64f, 0f), new Vector2(s0 * 0.62f, 0.07f), new Vector2(s0 * 0.5f, 0.11f), new Vector2(s0 * 0.38f, 0.07f) }, 28),
+            new Vector3(0, 0.185f, 0), _ringMat);
         _ring = ringGo.GetComponent<Renderer>();
-        MakePart(PrimitiveType.Cylinder, "Inti", new Vector3(0, 0.05f, 0), new Vector3(radius * 0.9f, 0.02f, radius * 0.9f), coreMat);
+        MakeMesh("Tutup", StoveMeshes.Lathe(new[] {
+            new Vector2(0f, 0.09f), new Vector2(s0 * 0.22f, 0.08f), new Vector2(s0 * 0.34f, 0.0f) }, 20), new Vector3(0, 0.185f, 0), grateMat);
+
+        // Kisi besi: dua batang bersilang di atas tungku
+        MakePart(PrimitiveType.Cube, "KisiA", new Vector3(0, 0.255f, 0), new Vector3(s0 * 1.5f, 0.04f, 0.09f), grateMat);
+        MakePart(PrimitiveType.Cube, "KisiB", new Vector3(0, 0.255f, 0), new Vector3(0.09f, 0.04f, s0 * 1.5f), grateMat);
+        // Kenop di sisi depan
+        for (int i = -1; i <= 1; i += 2)
+        {
+            GameObject k = MakePart(PrimitiveType.Cylinder, "Kenop" + i, new Vector3(i * s0 * 0.42f, 0.15f, s0 * 0.98f), new Vector3(0.22f, 0.03f, 0.22f), knobMat);
+            k.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
 
         _flameRoot = new GameObject("Api").transform;
         _flameRoot.SetParent(transform, false);
-        const int n = 8;
+        const int n = 10;
         _flames = new Transform[n];
         _flameRenderers = new Renderer[n];
+        Mesh flame = StoveMeshes.FlameMesh();
         for (int i = 0; i < n; i++)
         {
             float a = i / (float)n * Mathf.PI * 2f;
-            Vector3 pos = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius * 0.62f;
-            GameObject f = MakePart(PrimitiveType.Sphere, "Lidah" + i, pos, Vector3.one * 0.3f, _flameMat);
+            Vector3 pos = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius * 0.5f;
+            GameObject f = MakeMesh("Lidah" + i, flame, pos, _flameMat);
             f.transform.SetParent(_flameRoot, false);
-            f.transform.localPosition = pos;
+            f.transform.localPosition = pos + new Vector3(0, 0.19f, 0);
             _flames[i] = f.transform;
             _flameRenderers[i] = f.GetComponent<Renderer>();
         }
+    }
+
+    GameObject MakeMesh(string name, Mesh mesh, Vector3 localPos, Material mat)
+    {
+        var g = new GameObject(name);
+        g.transform.SetParent(transform, false);
+        g.transform.localPosition = localPos;
+        g.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = g.AddComponent<MeshRenderer>();
+        r.sharedMaterial = mat;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        return g;
     }
 
     GameObject MakePart(PrimitiveType type, string name, Vector3 localPos, Vector3 scale, Material mat)
@@ -140,15 +175,16 @@ public class StoveTrap : MonoBehaviour
         _flameRoot.gameObject.SetActive(warn || on);
         if (!(warn || on)) return;
 
-        float baseH = warn ? 0.18f : 0.75f;
+        float baseH = warn ? 0.35f : 1.2f;
         for (int i = 0; i < _flames.Length; i++)
         {
             float flick = 0.7f + 0.5f * Mathf.PerlinNoise(_seed + i * 1.7f, t * (warn ? 4f : 9f));
             float h = baseH * flick;
-            float w = warn ? 0.22f : 0.34f;
+            float w = warn ? 0.5f : 0.7f;
             _flames[i].localScale = new Vector3(w, h, w);
             Vector3 p = _flames[i].localPosition;
-            _flames[i].localPosition = new Vector3(p.x, 0.05f + h * 0.5f, p.z);
+            _flames[i].localPosition = new Vector3(p.x, 0.19f, p.z);
+            _flames[i].localRotation = Quaternion.Euler(Mathf.Sin(t * 5f + i) * 6f, i * 36f, Mathf.Cos(t * 4f + i) * 6f);
             _flameRenderers[i].sharedMaterial = _flameMat;
         }
         _flameMat.color = warn ? Color.Lerp(Warn, FlameB, 0.3f) : Color.Lerp(FlameA, FlameB, Mathf.PingPong(t * 5f, 1f));

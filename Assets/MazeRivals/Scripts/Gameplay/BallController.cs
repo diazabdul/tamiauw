@@ -138,7 +138,7 @@ public class BallController : MonoBehaviour
         _col.enabled = false;
     }
 
-    void BeginFall()
+    void BeginFall(bool burned = false)
     {
         Sfx.Play(SfxId.BallFall);
         Vector2 v = _world.Body.velocity;
@@ -156,6 +156,14 @@ public class BallController : MonoBehaviour
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
         _rb.velocity = worldVelocity;
         _rb.angularVelocity = Vector3.zero;
+
+        if (burned)
+        {
+            // Terbakar: terlempar ke atas sambil berputar, api dan asap.
+            _rb.velocity = worldVelocity * 0.5f + Vector3.up * 6f;
+            _rb.angularVelocity = new Vector3(Random.Range(-12f, 12f), 0f, Random.Range(-12f, 12f));
+            StoveBurnFx.Play(gameObject, _radius);
+        }
     }
 
     void Update()
@@ -240,7 +248,7 @@ public class BallController : MonoBehaviour
             if (!stoves[i].IsDeadly) continue;
             if (stoves[i].Hits(p, _table.WorldToPlane(stoves[i].transform.position), _radius))
             {
-                BeginFall();
+                BeginFall(true);
                 return;
             }
         }
