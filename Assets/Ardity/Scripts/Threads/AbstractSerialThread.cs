@@ -165,9 +165,15 @@ public abstract class AbstractSerialThread
 
             // Before closing the COM port, give the opportunity for all messages
             // from the output queue to reach the other endpoint.
+            // Tanpa perangkat serial (port null atau tertutup) pesan dibuang saja, kalau tidak SendToWire melempar NullReferenceException.
             while (outputQueue.Count != 0)
             {
-                SendToWire(outputQueue.Dequeue(), serialPort);
+                object pending = outputQueue.Dequeue();
+                if (serialPort != null && serialPort.IsOpen)
+                {
+                    try { SendToWire(pending, serialPort); }
+                    catch (Exception) { /* port sudah lepas, abaikan */ }
+                }
             }
 
             // Attempt to do a final cleanup. This method doesn't fail even if
