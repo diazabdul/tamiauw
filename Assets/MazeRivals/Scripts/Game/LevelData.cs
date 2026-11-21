@@ -19,6 +19,9 @@ public class LevelData : ScriptableObject
     [Tooltip("Level tutorial (cutscene autopilot). Dimainkan lewat TutorialDirector, bukan sebagai match.")]
     public bool isTutorial;
 
+    [Tooltip("Tutorial yang tampil sekali sebelum level ini: 0 = tidak ada, 1 = Basic Move, 2 = Obstacle.")]
+    [Range(0, 2)] public int tutorialPart;
+
     // Hanya diisi saat runtime oleh Play Current Scene (level uji yang belum terdaftar). Tidak ikut tersimpan.
     [System.NonSerialized] public string sceneNameOverride;
 

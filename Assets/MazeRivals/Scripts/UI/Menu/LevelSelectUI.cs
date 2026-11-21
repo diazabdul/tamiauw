@@ -50,12 +50,12 @@ public class LevelSelectUI : MenuScreenBase
     {
         if (Loader == null || Loader.IsLoading) return;
 
-        // Pertama kali bermain: tonton tutorial dulu, lalu level yang dipilih dimuat otomatis.
+        // Pertama kali masuk level yang punya tutorial (1-2 Basic Move, 3-4 Obstacle): tonton dulu, lalu level dimuat otomatis.
         LevelData tutorial = Loader.Registry != null ? Loader.Registry.Tutorial : null;
-        if (tutorial != null && !GameSettings.TutorialSeen)
+        if (tutorial != null && level.tutorialPart > 0 && !GameSettings.TutorialSeen(level.tutorialPart))
         {
             GameSceneLoader.AfterTutorial = level;
-            GameSceneLoader.TutorialPart = 1;
+            GameSceneLoader.TutorialPart = level.tutorialPart;
             GameSceneLoader.TutorialReturnScreen = MenuScreen.LevelSelect;
             Loader.LoadLevel(tutorial);
             return;

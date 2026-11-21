@@ -141,7 +141,7 @@ public class RoundManager : MonoBehaviour
 
     void FinishTutorial()
     {
-        GameSettings.TutorialSeen = true;
+        GameSettings.SetTutorialSeen(GameSceneLoader.TutorialPart);
         GameSceneLoader loader = GameSceneLoader.Instance;
         LevelData next = GameSceneLoader.AfterTutorial;
         GameSceneLoader.AfterTutorial = null;

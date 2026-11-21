@@ -214,7 +214,7 @@ public class TutorialDirector : MonoBehaviour
             yield return Wait(2.8f);
             ShowCaption("SWAP!", "Roles swap every round. Best of 4.", UiKit.Gold, 0f);
             yield return Wait(2.6f);
-            ShowCaption("MORE?", "Hazards like stoves, oil and glue: pick Hazards in the Tutorial menu.", UiKit.Pink, 0f);
+            ShowCaption("MORE?", "Stoves, oil and glue: watch Obstacle in the Tutorial menu.", UiKit.Pink, 0f);
             yield return Wait(3.0f);
         }
         Done();
@@ -225,7 +225,7 @@ public class TutorialDirector : MonoBehaviour
     {
         _ballIn.Move = Vector2.zero;
         _tiltAmp = 0.12f;
-        ShowCaption("HAZARDS", "Three more things that change the game.", UiKit.Gold, 0f);
+        ShowCaption("OBSTACLE", "Three more things that change the game.", UiKit.Gold, 0f);
         yield return Wait(2.4f);
 
         if (stoves.Count > 0 && !_skip)

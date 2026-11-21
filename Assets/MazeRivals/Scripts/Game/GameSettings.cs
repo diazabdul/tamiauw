@@ -66,11 +66,9 @@ public static class GameSettings
         set { PlayerPrefs.SetInt(P + "howto", value ? 1 : 0); }
     }
 
-    public static bool TutorialSeen
-    {
-        get => PlayerPrefs.GetInt(P + "tutorial", 0) == 1;
-        set { PlayerPrefs.SetInt(P + "tutorial", value ? 1 : 0); PlayerPrefs.Save(); }
-    }
+    // Tutorial per bagian: 1 = Basic Move (level 1-2), 2 = Obstacle (level 3-4).
+    public static bool TutorialSeen(int part) => PlayerPrefs.GetInt(P + "tutorial" + part, 0) == 1;
+    public static void SetTutorialSeen(int part) { PlayerPrefs.SetInt(P + "tutorial" + part, 1); PlayerPrefs.Save(); }
 
     public static void ResetAll()
     {

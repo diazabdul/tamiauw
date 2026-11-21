@@ -45,6 +45,7 @@ public static class LevelRegistrar
             so.FindProperty("roundDuration").floatValue = Infos[i].duration;
             so.FindProperty("ambience").enumValueIndex = 1;                 // Kitchen
             so.FindProperty("hiddenInMenu").boolValue = false;
+            so.FindProperty("tutorialPart").intValue = i < 2 ? 1 : 2;   // Level 1-2 Basic Move, Level 3-4 Obstacle
             so.FindProperty("ballSpawnPosition").vector3Value = new Vector3(10.5f, 6.5f, 5.45f);
             so.FindProperty("maxPitch").floatValue = 12f;
             so.FindProperty("maxRoll").floatValue = 12f;
