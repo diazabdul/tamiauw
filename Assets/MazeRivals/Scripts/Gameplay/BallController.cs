@@ -164,7 +164,7 @@ public class BallController : MonoBehaviour
 
         _boostCooldownTimer = Mathf.Max(0f, _boostCooldownTimer - Time.deltaTime);
 
-        if (_input.SkillPressedThisFrame && _boostCooldownTimer <= 0f)
+        if (SkillRules.Enabled && _input.SkillPressedThisFrame && _boostCooldownTimer <= 0f)
             _boostRequested = true;
     }
 

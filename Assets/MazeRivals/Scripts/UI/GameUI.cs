@@ -305,6 +305,8 @@ public class GameUI : MonoBehaviour
         if (controlsHintPlayerA != null) controlsHintPlayerA.Apply(true, playerAIsTable);
         if (controlsHintPlayerB != null) controlsHintPlayerB.Apply(false, !playerAIsTable);
 
+        ApplySkillVisibility();
+
         // Skill: meja memakai Trap, bola memakai Boost.
         SetSkillIdentity(true, playerAIsTable ? skillIconTrap : skillIconBoost, playerAIsTable ? "TRAP" : "BOOST");
         SetSkillIdentity(false, playerAIsTable ? skillIconBoost : skillIconTrap, playerAIsTable ? "BOOST" : "TRAP");
@@ -390,6 +392,13 @@ public class GameUI : MonoBehaviour
         SetText(boostCooldownText, ready ? "BOOST: READY" : "BOOST: " + remaining.ToString("F1") + "s");
         SetColor(boostCooldownText, ready ? Success : Color.yellow);
         UpdateSkillWidget(!_playerAIsTable, remaining, total);
+    }
+
+    // Level tanpa skill: sembunyikan semua widget "Skill" di HUD; level dengan skill: tampilkan lagi.
+    void ApplySkillVisibility()
+    {
+        foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            if (t != null && t.name == "Skill") t.gameObject.SetActive(SkillRules.Enabled);
     }
 
     void SetSkillIdentity(bool playerA, Sprite icon, string label)

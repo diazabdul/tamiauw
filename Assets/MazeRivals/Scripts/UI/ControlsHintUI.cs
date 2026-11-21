@@ -67,6 +67,15 @@ public class ControlsHintUI : MonoBehaviour
 
         if (keyboard) ApplyKeyboard();
         else ApplyController();
+
+        // Level tanpa skill: sembunyikan tombol skill (dan grup pembungkusnya kalau namanya jelas skill).
+        if (skillKey != null)
+        {
+            Transform p = skillKey.transform.parent;
+            string n = p != null ? p.name.ToLowerInvariant() : "";
+            bool wrapper = p != null && p != transform && (n.Contains("skill") || n.Contains("trap") || n.Contains("boost"));
+            (wrapper ? p.gameObject : skillKey.gameObject).SetActive(SkillRules.Enabled);
+        }
     }
 
     void ApplyKeyboard()

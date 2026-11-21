@@ -53,6 +53,8 @@ public class RoleCardUI : MonoBehaviour
             goalText.text = isTable ? "Tilt the table: make the ball fall" : "Guide the ball to the finish";
 
         if (hints != null) hints.Apply(isPlayerA, isTable);
+        if (skillLabel != null) skillLabel.gameObject.SetActive(SkillRules.Enabled);
+        if (skillIcon != null) skillIcon.gameObject.SetActive(SkillRules.Enabled);
         if (skillLabel != null) skillLabel.text = isTable ? "TRAP" : "BOOST";
         if (skillIcon != null)
         {

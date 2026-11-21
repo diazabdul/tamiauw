@@ -73,7 +73,7 @@ public class TableController : MonoBehaviour
         _trapCooldownTimer = Mathf.Max(0f, _trapCooldownTimer - Time.deltaTime);
         UpdatePunishment();
 
-        if (_input.SkillPressedThisFrame && _trapCooldownTimer <= 0f && trapGates != null && trapGates.Length > 0)
+        if (SkillRules.Enabled && _input.SkillPressedThisFrame && _trapCooldownTimer <= 0f && trapGates != null && trapGates.Length > 0)
         {
             Sfx.Play(SfxId.TableTrap);
             foreach (var gate in trapGates)

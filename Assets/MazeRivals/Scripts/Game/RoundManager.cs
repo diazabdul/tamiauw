@@ -39,6 +39,8 @@ public class RoundManager : MonoBehaviour
 
     void OnEnable() => TableEvents.PunishmentStarted += OnPunishmentStarted;
 
+    void OnDestroy() => SkillRules.Enabled = true;
+
     void OnDisable()
     {
         TableEvents.PunishmentStarted -= OnPunishmentStarted;
@@ -94,6 +96,7 @@ public class RoundManager : MonoBehaviour
         }
 
         _tableController.SetLevel(level);
+        SkillRules.Enabled = level.skillsEnabled;
         Sfx.Ambience(level.ambience);
 
         // Bind zones
