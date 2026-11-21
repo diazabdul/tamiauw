@@ -45,6 +45,7 @@ public class TableController : MonoBehaviour
             foreach (var gate in trapGates)
                 if (gate != null) gate.ForceClose();
         }
+        for (int i = 0; i < StoveTrap.All.Count; i++) StoveTrap.All[i].ForceReset();
     }
 
     public void ResetTilt()
@@ -73,11 +74,14 @@ public class TableController : MonoBehaviour
         _trapCooldownTimer = Mathf.Max(0f, _trapCooldownTimer - Time.deltaTime);
         UpdatePunishment();
 
-        if (SkillRules.Enabled && _input.SkillPressedThisFrame && _trapCooldownTimer <= 0f && trapGates != null && trapGates.Length > 0)
+        bool hasTraps = (trapGates != null && trapGates.Length > 0) || StoveTrap.All.Count > 0;
+        if (SkillRules.Enabled && _input.SkillPressedThisFrame && _trapCooldownTimer <= 0f && hasTraps)
         {
             Sfx.Play(SfxId.TableTrap);
-            foreach (var gate in trapGates)
-                if (gate != null) gate.Activate(config.trapDuration);
+            if (trapGates != null)
+                foreach (var gate in trapGates)
+                    if (gate != null) gate.Activate(config.trapDuration);
+            for (int i = 0; i < StoveTrap.All.Count; i++) StoveTrap.All[i].Activate();
             _trapCooldownTimer = config.trapCooldown;
         }
     }

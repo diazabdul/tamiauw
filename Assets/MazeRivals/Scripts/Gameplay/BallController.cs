@@ -234,6 +234,17 @@ public class BallController : MonoBehaviour
             }
         }
 
+        var stoves = StoveTrap.All;
+        for (int i = 0; i < stoves.Count; i++)
+        {
+            if (!stoves[i].IsDeadly) continue;
+            if (stoves[i].Hits(p, _table.WorldToPlane(stoves[i].transform.position), _radius))
+            {
+                BeginFall();
+                return;
+            }
+        }
+
         if (!_finishFired && _finish != null
             && _finish.ContainsWorldPoint(_table.PlaneToWorld(p, _radius), _radius))
         {

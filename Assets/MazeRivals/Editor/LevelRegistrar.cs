@@ -16,7 +16,7 @@ public static class LevelRegistrar
         new Info { name = "Level 1", desc = "Mudah. Kenali dasar: lubang, bumper, boost pad, dan genangan minyak. Tanpa skill.", skills = false, duration = 60f },
         new Info { name = "Level 2", desc = "Sulit. Semua mekanik papan dipakai lebih rapat. Tanpa skill.", skills = false, duration = 90f },
         new Info { name = "Level 3", desc = "Mudah. Kenali skill: Meja menyalakan kompor, Bola memakai boost.", skills = true, duration = 75f },
-        new Info { name = "Level 4", desc = "Sulit. Banyak trap kompor dan garpu, Bola harus lincah.", skills = true, duration = 90f },
+        new Info { name = "Level 4", desc = "Sulit. Banyak kompor yang menyala bersamaan, Bola harus lincah.", skills = true, duration = 90f },
     };
 
     [MenuItem("Tools/Maze Rivals/Level/Daftarkan Level 1-4 ke Registry", priority = 63)]

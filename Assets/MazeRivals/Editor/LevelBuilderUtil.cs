@@ -78,6 +78,20 @@ public static class LevelBuilderUtil
         PlaceXZ(t, x, z);
     }
 
+    // Tambah kompor (StoveTrap) di (x, z) lokal meja, menempel di permukaan meja.
+    public static void AddStove(string name, float x, float z)
+    {
+        Transform pivot = Pivot();
+        TableSurface surface = pivot.GetComponentInChildren<TableSurface>(true);
+        if (surface == null) surface = Object.FindObjectOfType<TableSurface>();
+        if (surface == null) { Log("Peringatan: TableSurface tidak ditemukan, kompor '" + name + "' dilewati."); return; }
+        var go = new GameObject(name);
+        go.transform.SetParent(pivot, false);
+        go.transform.position = surface.transform.TransformPoint(new Vector3(x, surface.surfaceHeight + 0.02f, z));
+        go.transform.rotation = surface.transform.rotation;
+        go.AddComponent<StoveTrap>();
+    }
+
     public static void Finish(UnityEngine.SceneManagement.Scene scene, string path)
     {
         EditorSceneManager.MarkSceneDirty(scene);
