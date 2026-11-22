@@ -1,48 +1,53 @@
 using System;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Layar Settings (dibuat lewat kode): nama pemain, sensitivitas, audio, layar penuh. Dibuka dari Home atau Pause.
+// Layar Settings: nama pemain, sensitivitas, audio, layar penuh. Dibuka dari Home atau Pause.
+// Tampilan ada di prefab Resources/UI/SettingsOverlay (edit langsung di Unity); skrip ini hanya mengisi nilai dan membaca input.
 // Navigasi: atas/bawah pilih baris, kiri/kanan ubah nilai, konfirmasi untuk nama/toggle/tombol, Back untuk menutup.
 public class SettingsOverlay : MonoBehaviour
 {
+    const string ResourcePath = "UI/SettingsOverlay";
+    const float FillWidth = 372f;   // lebar isi slider (harus sama dengan OverlayPrefabBuilder)
+
     static SettingsOverlay _inst;
     public static int LastCloseFrame = -10;
-    public static bool IsOpen => _inst != null && _inst._canvas != null && _inst._canvas.gameObject.activeSelf;
+    public static bool IsOpen => _inst != null && _inst.gameObject.activeSelf;
 
     public static void Open(Action onClose = null)
     {
         if (_inst == null)
         {
-            var go = new GameObject("SettingsOverlay");
-            _inst = go.AddComponent<SettingsOverlay>();
-            _inst.Build();
+            var prefab = Resources.Load<SettingsOverlay>(ResourcePath);
+            if (prefab == null)
+            {
+                Debug.LogError("Prefab Settings tidak ditemukan. Jalankan Tools > Maze Rivals > Buat Prefab Overlay (Settings, How to Play).");
+                onClose?.Invoke();
+                return;
+            }
+            _inst = Instantiate(prefab);
+            _inst.name = "SettingsOverlay";
         }
         _inst.Show(onClose);
     }
 
-    enum Kind { Input, Slider, Toggle, Button }
+    public enum Field { NameA, SensA, NameB, SensB, Music, Sfx, Master, Fullscreen, Reset, Back }
 
-    class Row
+    [Serializable]
+    public class Row
     {
-        public string label;
-        public bool header;
-        public Func<string> value;
-        public Func<float> slider;     // 0..1 untuk track; null = tanpa track
-        public Action<int> adjust;     // kiri/kanan
-        public Action confirm;
-        public Color accent;
+        public Field field;
         public Image highlight;
         public TMP_Text valueText;
-        public Image fill, toggle;
-        public RectTransform handle, knob;
-        public Kind kind;
+        public Image fill;              // hanya slider
+        public RectTransform handle;    // hanya slider
+        public Image toggle;            // hanya toggle
+        public RectTransform knob;      // hanya toggle
     }
 
-    Canvas _canvas;
-    readonly List<Row> _rows = new List<Row>();
+    [SerializeField] Row[] rows;
+
     int _index;
     int _openFrame;
     Action _onClose;
@@ -50,115 +55,86 @@ public class SettingsOverlay : MonoBehaviour
     bool _editA;
     string _buffer = "";
 
-    const float TrackW = 380f;
-
-    void Build()
+    void Show(Action onClose)
     {
-        _canvas = UiKit.NewCanvas("SettingsCanvas", 900, transform);
-        var dim = UiKit.Fill(_canvas.transform, "Scrim", new Color(UiKit.Night.r, UiKit.Night.g, UiKit.Night.b, 0.7f), new Vector2(4000, 3000), Vector2.zero, false);
-        dim.raycastTarget = true;
-
-        var panel = UiKit.Panel(_canvas.transform, "Panel", new Vector2(1180, 1020), Vector2.zero, UiKit.Cream);
-        UiKit.Text(panel, "Title", "SETTINGS", 92, UiKit.Ink, new Vector2(900, 110), new Vector2(0, 405), TextAlignmentOptions.Center, false, true);
-
-        AddHeader("PLAYER A", UiKit.Orange);
-        AddRow("Nickname", () => _editing && _editA ? _buffer + "_" : GameSettings.GetName(true), null, null, () => BeginEdit(true), Kind.Input);
-        AddRow("Sensitivity", () => GameSettings.GetSensitivity(true).ToString("0.0") + "x",
-               () => Mathf.InverseLerp(GameSettings.MinSensitivity, GameSettings.MaxSensitivity, GameSettings.GetSensitivity(true)),
-               d => GameSettings.SetSensitivity(true, GameSettings.GetSensitivity(true) + d * 0.1f), null, Kind.Slider, UiKit.Orange);
-        AddHeader("PLAYER B", UiKit.Pink);
-        AddRow("Nickname", () => _editing && !_editA ? _buffer + "_" : GameSettings.GetName(false), null, null, () => BeginEdit(false), Kind.Input);
-        AddRow("Sensitivity", () => GameSettings.GetSensitivity(false).ToString("0.0") + "x",
-               () => Mathf.InverseLerp(GameSettings.MinSensitivity, GameSettings.MaxSensitivity, GameSettings.GetSensitivity(false)),
-               d => GameSettings.SetSensitivity(false, GameSettings.GetSensitivity(false) + d * 0.1f), null, Kind.Slider, UiKit.Pink);
-        AddHeader("AUDIO & DISPLAY", UiKit.Sky);
-        AddRow("Music", () => Pct(Bus(SoundBus.Music)), () => Bus(SoundBus.Music), d => SetBus(d, SoundBus.Music), null, Kind.Slider, UiKit.Sky);
-        AddRow("Sound FX", () => Pct(Bus(SoundBus.Sfx)), () => Bus(SoundBus.Sfx), d => { SetBus(d, SoundBus.Sfx, SoundBus.Ui, SoundBus.Loop); Sfx.Play(SfxId.UiMove); }, null, Kind.Slider, UiKit.Sky);
-        AddRow("Master", () => Pct(Master()), Master, d => { var a = AudioManager.Instance; if (a != null) a.MasterVolume = Mathf.Clamp01(a.MasterVolume + d * 0.1f); }, null, Kind.Slider, UiKit.Sky);
-        AddRow("Fullscreen", () => GameSettings.Fullscreen ? "ON" : "OFF", null, d => GameSettings.Fullscreen = !GameSettings.Fullscreen, () => GameSettings.Fullscreen = !GameSettings.Fullscreen, Kind.Toggle);
-        AddRow("Reset to default", () => "", null, null, ResetAll, Kind.Button, UiKit.Pink);
-        AddRow("Back", () => "", null, null, Close, Kind.Button, UiKit.Success);
-
-        float y = 345f;
-        foreach (var r in _rows)
-        {
-            float h = r.header ? 52f : r.kind == Kind.Button ? 60f : 54f;
-            y -= h * 0.5f;
-            BuildRow(panel, r, y, h);
-            y -= h * 0.5f + 5f;
-        }
-        UiKit.Text(panel, "Hint", "Up/Down select    Left/Right change    Enter confirm    Esc back", 24, UiKit.InkSoft, new Vector2(1000, 36), new Vector2(0, -455));
-        _canvas.gameObject.SetActive(false);
+        _onClose = onClose;
+        _openFrame = Time.frameCount;
+        _editing = false;
+        _index = 0;
+        gameObject.SetActive(true);
+        Refresh();
+        Sfx.Play(SfxId.UiPauseOpen);
     }
 
-    void AddHeader(string text, Color c) => _rows.Add(new Row { label = text, header = true, accent = c });
-
-    void AddRow(string label, Func<string> value, Func<float> slider, Action<int> adjust, Action confirm, Kind kind, Color? accent = null) =>
-        _rows.Add(new Row { label = label, value = value, slider = slider, adjust = adjust, confirm = confirm, kind = kind, accent = accent ?? UiKit.Gold });
-
-    void BuildRow(RectTransform panel, Row r, float y, float h)
+    void Close()
     {
-        if (r.header)
-        {
-            UiKit.Chip(panel, r.label, r.accent, UiKit.Night, new Vector2(-360f, y), 26f);
-            return;
-        }
-        if (r.kind == Kind.Button)
-        {
-            r.highlight = UiKit.Fill(panel, "Row_" + r.label, new Color(1f, 0.82f, 0.25f, 0f), new Vector2(520f, h + 10f), new Vector2(0f, y));
-            UiKit.ButtonBox(r.highlight.transform, r.label.ToUpperInvariant(), r.accent, new Vector2(460f, h), Vector2.zero, 32f);
-            return;
-        }
-        r.highlight = UiKit.Fill(panel, "Row_" + r.label, new Color(1f, 0.82f, 0.25f, 0f), new Vector2(1060, h), new Vector2(0, y));
-        var t = r.highlight.transform;
-        UiKit.Text(t, "Label", r.label, 32, UiKit.Ink, new Vector2(360, h), new Vector2(-310, 0), TextAlignmentOptions.Left);
+        PlayerPrefs.Save();
+        gameObject.SetActive(false);
+        LastCloseFrame = Time.frameCount;
+        Sfx.Play(SfxId.UiPauseClose);
+        var cb = _onClose;
+        _onClose = null;
+        cb?.Invoke();
+    }
 
-        if (r.kind == Kind.Slider)
+    // ---------- perilaku tiap baris ----------
+
+    string Value(Field f)
+    {
+        switch (f)
         {
-            var sk = UiKit.Skin;
-            var track = UiKit.Sprite_(t, "Track", sk != null ? sk.sliderTrack : null, UiKit.Ink, new Vector2(TrackW, 18f), new Vector2(110f, 0f));
-            r.fill = UiKit.Sprite_(track.transform, "Fill", sk != null ? sk.sliderFill : null, r.accent, new Vector2(TrackW - 8f, 10f), Vector2.zero);
-            r.fill.rectTransform.pivot = new Vector2(0f, 0.5f);
-            r.fill.rectTransform.anchoredPosition = new Vector2(-(TrackW - 8f) * 0.5f, 0f);
-            r.handle = UiKit.Sprite_(track.transform, "Handle", sk != null ? sk.sliderHandle : null, Color.white, new Vector2(40f, 44f), Vector2.zero, false).rectTransform;
-            r.valueText = UiKit.Text(t, "Value", "", 32, UiKit.Ink, new Vector2(150, h), new Vector2(440, 0), TextAlignmentOptions.Right);
-        }
-        else if (r.kind == Kind.Input)
-        {
-            var sk = UiKit.Skin;
-            var box = UiKit.Sprite_(t, "Input", sk != null ? sk.input : null, Color.white, new Vector2(TrackW + 110f, 56f), new Vector2(165f, 0f));
-            r.valueText = UiKit.Text(box.transform, "Value", "", 30, UiKit.Ink, new Vector2(TrackW + 70f, 56f), Vector2.zero, TextAlignmentOptions.Left);
-        }
-        else // Toggle
-        {
-            var sk = UiKit.Skin;
-            r.toggle = UiKit.Sprite_(t, "Toggle", sk != null ? sk.toggleTrack : null, UiKit.Success, new Vector2(96f, 52f), new Vector2(440f, 0f));
-            r.knob = UiKit.Sprite_(r.toggle.transform, "Knob", sk != null ? sk.toggleKnob : null, Color.white, new Vector2(40f, 40f), Vector2.zero, false).rectTransform;
-            r.valueText = UiKit.Text(t, "Value", "", 30, UiKit.InkSoft, new Vector2(140, h), new Vector2(310, 0), TextAlignmentOptions.Right);
+            case Field.NameA: return _editing && _editA ? _buffer + "_" : GameSettings.GetName(true);
+            case Field.NameB: return _editing && !_editA ? _buffer + "_" : GameSettings.GetName(false);
+            case Field.SensA: return GameSettings.GetSensitivity(true).ToString("0.0") + "x";
+            case Field.SensB: return GameSettings.GetSensitivity(false).ToString("0.0") + "x";
+            case Field.Music: return Pct(Bus(SoundBus.Music));
+            case Field.Sfx: return Pct(Bus(SoundBus.Sfx));
+            case Field.Master: return Pct(Master());
+            case Field.Fullscreen: return GameSettings.Fullscreen ? "ON" : "OFF";
+            default: return "";
         }
     }
 
-    void Refresh()
+    float Slider(Field f)
     {
-        for (int i = 0; i < _rows.Count; i++)
+        switch (f)
         {
-            var r = _rows[i];
-            if (r.header) continue;
-            r.highlight.color = new Color(1f, 0.82f, 0.25f, i == _index ? 0.85f : 0f);
-            if (r.valueText != null) r.valueText.text = r.value != null ? r.value() : "";
-            if (r.fill != null)
-            {
-                float f = Mathf.Clamp01(r.slider());
-                float fw = TrackW - 8f;
-                r.fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(12f, fw * f), 10f);
-                if (r.handle != null) r.handle.anchoredPosition = new Vector2(-fw * 0.5f + fw * f, 0f);
-            }
-            if (r.toggle != null)
-            {
-                bool on = GameSettings.Fullscreen;
-                r.toggle.color = on ? UiKit.Success : UiKit.Track;
-                r.knob.anchoredPosition = new Vector2(on ? 22f : -22f, 0f);
-            }
+            case Field.SensA: return Mathf.InverseLerp(GameSettings.MinSensitivity, GameSettings.MaxSensitivity, GameSettings.GetSensitivity(true));
+            case Field.SensB: return Mathf.InverseLerp(GameSettings.MinSensitivity, GameSettings.MaxSensitivity, GameSettings.GetSensitivity(false));
+            case Field.Music: return Bus(SoundBus.Music);
+            case Field.Sfx: return Bus(SoundBus.Sfx);
+            default: return Master();
+        }
+    }
+
+    void Adjust(Field f, int d)
+    {
+        switch (f)
+        {
+            case Field.SensA: GameSettings.SetSensitivity(true, GameSettings.GetSensitivity(true) + d * 0.1f); break;
+            case Field.SensB: GameSettings.SetSensitivity(false, GameSettings.GetSensitivity(false) + d * 0.1f); break;
+            case Field.Music: SetBus(d, SoundBus.Music); break;
+            case Field.Sfx: SetBus(d, SoundBus.Sfx, SoundBus.Ui, SoundBus.Loop); Sfx.Play(SfxId.UiMove); break;
+            case Field.Master:
+                var a = AudioManager.Instance;
+                if (a != null) a.MasterVolume = Mathf.Clamp01(a.MasterVolume + d * 0.1f);
+                break;
+            case Field.Fullscreen: GameSettings.Fullscreen = !GameSettings.Fullscreen; break;
+            default: return;
+        }
+        Sfx.Play(SfxId.UiMove);
+    }
+
+    bool Confirm(Field f)
+    {
+        switch (f)
+        {
+            case Field.NameA: BeginEdit(true); return true;
+            case Field.NameB: BeginEdit(false); return true;
+            case Field.Fullscreen: GameSettings.Fullscreen = !GameSettings.Fullscreen; return true;
+            case Field.Reset: GameSettings.ResetAll(); GameSettings.ApplyDisplay(); return true;
+            case Field.Back: Close(); return true;
+            default: return false;
         }
     }
 
@@ -173,46 +149,37 @@ public class SettingsOverlay : MonoBehaviour
         foreach (var b in buses) a.SetBusVolume(b, v);
     }
 
-    void Show(Action onClose)
-    {
-        _onClose = onClose;
-        _openFrame = Time.frameCount;
-        _editing = false;
-        _canvas.gameObject.SetActive(true);
-        _index = FirstSelectable(0, 1);
-        Refresh();
-        Sfx.Play(SfxId.UiPauseOpen);
-    }
+    // ---------- tampilan ----------
 
-    void Close()
+    void Refresh()
     {
-        PlayerPrefs.Save();
-        _canvas.gameObject.SetActive(false);
-        LastCloseFrame = Time.frameCount;
-        Sfx.Play(SfxId.UiPauseClose);
-        var cb = _onClose;
-        _onClose = null;
-        cb?.Invoke();
-    }
-
-    void ResetAll()
-    {
-        GameSettings.ResetAll();
-        GameSettings.ApplyDisplay();
-        Refresh();
-    }
-
-    int FirstSelectable(int from, int dir)
-    {
-        int i = from;
-        for (int n = 0; n < _rows.Count; n++)
+        if (rows == null) return;
+        for (int i = 0; i < rows.Length; i++)
         {
-            i = (i % _rows.Count + _rows.Count) % _rows.Count;
-            if (!_rows[i].header) return i;
-            i += dir;
+            var r = rows[i];
+            if (r.highlight != null)
+            {
+                var c = r.highlight.color;
+                c.a = i == _index ? 0.85f : 0f;
+                r.highlight.color = c;
+            }
+            if (r.valueText != null) r.valueText.text = Value(r.field);
+            if (r.fill != null)
+            {
+                float f = Mathf.Clamp01(Slider(r.field));
+                r.fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(12f, FillWidth * f), r.fill.rectTransform.sizeDelta.y);
+                if (r.handle != null) r.handle.anchoredPosition = new Vector2(-FillWidth * 0.5f + FillWidth * f, 0f);
+            }
+            if (r.toggle != null)
+            {
+                bool on = GameSettings.Fullscreen;
+                r.toggle.color = on ? UiKit.Success : UiKit.Track;
+                if (r.knob != null) r.knob.anchoredPosition = new Vector2(on ? 22f : -22f, 0f);
+            }
         }
-        return 0;
     }
+
+    // ---------- edit nama ----------
 
     void BeginEdit(bool playerA)
     {
@@ -231,7 +198,7 @@ public class SettingsOverlay : MonoBehaviour
 
     void Update()
     {
-        if (_canvas == null || !_canvas.gameObject.activeSelf || Time.frameCount == _openFrame) return;
+        if (rows == null || rows.Length == 0 || Time.frameCount == _openFrame) return;
 
         if (_editing)
         {
@@ -255,13 +222,13 @@ public class SettingsOverlay : MonoBehaviour
         int v = -input.VerticalStep;
         if (v != 0)
         {
-            _index = FirstSelectable(_index + v, v);
+            _index = ((_index + v) % rows.Length + rows.Length) % rows.Length;
             Sfx.Play(SfxId.UiMove);
         }
+        var row = rows[_index];
         int h = input.HorizontalStep;
-        var row = _rows[_index];
-        if (h != 0 && row.adjust != null) { row.adjust(h); Sfx.Play(SfxId.UiMove); }
-        if (input.ConfirmPressed && row.confirm != null) { Sfx.Play(SfxId.UiConfirm); row.confirm(); }
-        Refresh();
+        if (h != 0) Adjust(row.field, h);
+        if (input.ConfirmPressed && Confirm(row.field)) Sfx.Play(SfxId.UiConfirm);
+        if (this != null && gameObject.activeSelf) Refresh();
     }
 }

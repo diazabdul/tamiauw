@@ -1,22 +1,32 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 // Popup "How to Play": 3 langkah (Table, Ball, Win). Tampil sekali sebelum match pertama, bisa dilewati,
 // dan dibuka lagi dari menu Pause. Konfirmasi/kanan = lanjut, kiri = mundur, Back = lewati.
+// Tampilan ada di prefab Resources/UI/HowToPlayOverlay (edit langsung di Unity); skrip ini hanya mengisi teks halaman.
 public class HowToPlayOverlay : MonoBehaviour
 {
+    const string ResourcePath = "UI/HowToPlayOverlay";
+
     static HowToPlayOverlay _inst;
     public static int LastCloseFrame = -10;
-    public static bool IsOpen => _inst != null && _inst._canvas != null && _inst._canvas.gameObject.activeSelf;
+    public static bool IsOpen => _inst != null && _inst.gameObject.activeSelf;
 
     public static void Open(Action onClose = null)
     {
         if (_inst == null)
         {
-            var go = new GameObject("HowToPlayOverlay");
-            _inst = go.AddComponent<HowToPlayOverlay>();
-            _inst.Build();
+            var prefab = Resources.Load<HowToPlayOverlay>(ResourcePath);
+            if (prefab == null)
+            {
+                Debug.LogError("Prefab How to Play tidak ditemukan. Jalankan Tools > Maze Rivals > Buat Prefab Overlay (Settings, How to Play).");
+                onClose?.Invoke();
+                return;
+            }
+            _inst = Instantiate(prefab);
+            _inst.name = "HowToPlayOverlay";
         }
         _inst.Show(onClose);
     }
@@ -30,52 +40,23 @@ public class HowToPlayOverlay : MonoBehaviour
         new Page { number = "3", title = "WIN", body = "The fastest ball to the flag wins the round.\nRoles swap every round. Best of 4!", badge = "ROUND 1-4", accent = UiKit.Green },
     };
 
-    Canvas _canvas;
-    TMP_Text _num, _title, _body, _next;
-    UnityEngine.UI.Image _numBg;
-    RectTransform _badgeHolder;
-    UnityEngine.UI.Image[] _dots;
+    [SerializeField] Image disc;          // cakram berwarna di belakang ikon
+    [SerializeField] Image icon;          // ikon peran (Table, Ball, Flag)
+    [SerializeField] TMP_Text title;
+    [SerializeField] TMP_Text body;
+    [SerializeField] TMP_Text badgeText;
+    [SerializeField] Image[] dots;        // isi titik halaman (satu per halaman)
+    [SerializeField] TMP_Text nextText;
+
     int _page, _openFrame;
     Action _onClose;
-
-    UnityEngine.UI.Image _icon;
-
-    void Build()
-    {
-        _canvas = UiKit.NewCanvas("HowToPlayCanvas", 910, transform);
-        var dim = UiKit.Fill(_canvas.transform, "Scrim", new Color(UiKit.Night.r, UiKit.Night.g, UiKit.Night.b, 0.7f), new Vector2(4000, 3000), Vector2.zero, false);
-        dim.raycastTarget = true;
-        var p = UiKit.Panel(_canvas.transform, "Panel", new Vector2(1200, 880), Vector2.zero, UiKit.Cream);
-        UiKit.Text(p, "Title", "HOW TO PLAY", 90, UiKit.Ink, new Vector2(900, 110), new Vector2(0, 345), TextAlignmentOptions.Center, false, true);
-
-        // Cakram nomor + ikon peran
-        _numBg = UiKit.Fill(p, "Disc", UiKit.Ink, new Vector2(210, 210), new Vector2(0, 175));
-        var disc = UiKit.Fill(_numBg.transform, "Fill", UiKit.Pink, new Vector2(192, 192), Vector2.zero);
-        _numBg = disc;
-        _icon = UiKit.Sprite_(disc.transform, "Icon", null, UiKit.Ink, new Vector2(120, 120), Vector2.zero, false);
-        _num = UiKit.Text(p, "Num", "1", 40, UiKit.Night, new Vector2(60, 60), new Vector2(-100, 265), TextAlignmentOptions.Center, false, true);
-        _title = UiKit.Text(p, "Step", "", 84, UiKit.Ink, new Vector2(900, 110), new Vector2(0, 22), TextAlignmentOptions.Center, false, true);
-        _body = UiKit.Text(p, "Body", "", 36, UiKit.InkSoft, new Vector2(980, 170), new Vector2(0, -105), TextAlignmentOptions.Center, false);
-        _badgeHolder = UiKit.Rect(p, "Badge", new Vector2(600, 70), new Vector2(0, -235));
-
-        _dots = new UnityEngine.UI.Image[Pages.Length];
-        for (int i = 0; i < Pages.Length; i++)
-        {
-            var d = UiKit.Fill(p, "Dot" + i, UiKit.Ink, new Vector2(28, 28), new Vector2((i - 1) * 46f, -315));
-            _dots[i] = UiKit.Fill(d.transform, "Fill", UiKit.Track, new Vector2(18, 18), Vector2.zero);
-        }
-        UiKit.ButtonBox(p, "SKIP (Esc)", UiKit.Track, new Vector2(330, 88), new Vector2(-200, -385), 32f);
-        var nx = UiKit.ButtonBox(p, "NEXT", UiKit.Success, new Vector2(330, 88), new Vector2(200, -385), 36f);
-        _next = nx.GetComponentInChildren<TMP_Text>();
-        _canvas.gameObject.SetActive(false);
-    }
 
     void Show(Action onClose)
     {
         _onClose = onClose;
         _openFrame = Time.frameCount;
         _page = 0;
-        _canvas.gameObject.SetActive(true);
+        gameObject.SetActive(true);
         Apply();
         Sfx.Play(SfxId.UiPauseOpen);
     }
@@ -83,18 +64,16 @@ public class HowToPlayOverlay : MonoBehaviour
     void Apply()
     {
         var pg = Pages[_page];
-        _num.text = pg.number;
         var sk = UiKit.Skin;
         Sprite ic = sk == null ? null : _page == 0 ? sk.iconTable : _page == 1 ? sk.iconBall : sk.iconFlag;
-        _icon.sprite = ic;
-        _icon.enabled = ic != null;
-        _numBg.color = pg.accent;
-        _title.text = pg.number + ".  " + pg.title; _num.gameObject.SetActive(false);
-        _body.text = pg.body;
-        for (int i = _badgeHolder.childCount - 1; i >= 0; i--) Destroy(_badgeHolder.GetChild(i).gameObject);
-        UiKit.Chip(_badgeHolder, pg.badge, UiKit.Gold, UiKit.Ink, Vector2.zero, 30f);
-        for (int i = 0; i < _dots.Length; i++) _dots[i].color = i == _page ? UiKit.Ink : UiKit.Track;
-        _next.text = _page == Pages.Length - 1 ? "START" : "NEXT";
+        if (icon != null) { icon.sprite = ic; icon.enabled = ic != null; }
+        if (disc != null) disc.color = pg.accent;
+        if (title != null) title.text = pg.number + ".  " + pg.title;
+        if (body != null) body.text = pg.body;
+        if (badgeText != null) badgeText.text = pg.badge;
+        if (dots != null)
+            for (int i = 0; i < dots.Length; i++) if (dots[i] != null) dots[i].color = i == _page ? UiKit.Ink : UiKit.Track;
+        if (nextText != null) nextText.text = _page == Pages.Length - 1 ? "START" : "NEXT";
     }
 
     void Close()
@@ -102,7 +81,7 @@ public class HowToPlayOverlay : MonoBehaviour
         GameSettings.HowToPlaySeen = true;
         PlayerPrefs.Save();
         LastCloseFrame = Time.frameCount;
-        _canvas.gameObject.SetActive(false);
+        gameObject.SetActive(false);
         var cb = _onClose;
         _onClose = null;
         cb?.Invoke();
@@ -110,7 +89,7 @@ public class HowToPlayOverlay : MonoBehaviour
 
     void Update()
     {
-        if (_canvas == null || !_canvas.gameObject.activeSelf || Time.frameCount == _openFrame) return;
+        if (Time.frameCount == _openFrame) return;
         var provider = InputProvider.Instance;
         IMenuInput input = provider != null ? provider.MenuAny : null;
         if (input == null) return;
