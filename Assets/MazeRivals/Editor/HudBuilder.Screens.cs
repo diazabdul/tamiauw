@@ -358,6 +358,8 @@ public static partial class HudBuilder
 
         Button resume = BuildPauseButton(modal, "Btn_Resume", "Resume", Success);
         Button restart = BuildPauseButton(modal, "Btn_Restart", "Restart Match", Color.white);
+        Button howTo = BuildPauseButton(modal, "Btn_HowToPlay", "How to Play", Color.white);
+        Button settings = BuildPauseButton(modal, "Btn_Settings", "Settings", Color.white);
         Button menu = BuildPauseButton(modal, "Btn_MainMenu", "Main Menu", Color.white);
 
         RectTransform hint = NewRT("KeyHint", modal);
@@ -368,6 +370,8 @@ public static partial class HudBuilder
         var so = new SerializedObject(ui);
         SetRef(so, "resumeButton", resume);
         SetRef(so, "restartButton", restart);
+        SetRef(so, "howToButton", howTo);
+        SetRef(so, "settingsButton", settings);
         SetRef(so, "mainMenuButton", menu);
         so.ApplyModifiedPropertiesWithoutUndo();
 

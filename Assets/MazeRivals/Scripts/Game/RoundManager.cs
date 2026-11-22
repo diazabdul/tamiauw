@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd, Paused }
+public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd, Paused, Intro }
 
 public class RoundManager : MonoBehaviour
 {
@@ -77,10 +77,13 @@ public class RoundManager : MonoBehaviour
     public void SetBallStartPosition(Vector3 pos) => _ballStartPlane = new Vector2(pos.x, pos.z);
 
     string _recordKey;
+    LevelData _levelData;
+    RoundIntro _intro;
 
     public void OnLevelLoaded(LevelData level)
     {
         _recordKey = level.levelName;
+        _levelData = level;
         _ballStartPlane = new Vector2(level.ballSpawnPosition.x, level.ballSpawnPosition.z);
         _roundDuration = level.roundDuration > 0f ? level.roundDuration : config.roundDuration;
 
@@ -113,7 +116,44 @@ public class RoundManager : MonoBehaviour
         if (gameUI != null) gameUI.gameObject.SetActive(true);
 
         scoreManager.Reset();
+        Debug.Log("[RoundManager] OnLevelLoaded " + level.levelName + " isTutorial=" + level.isTutorial, level);
+        if (level.isTutorial) { RunTutorial(surface); return; }
         StartMatch();
+    }
+
+    TutorialDirector _tutorial;
+
+    // Level 0: tidak ada match. Bola dan meja dijalankan autopilot oleh TutorialDirector.
+    void RunTutorial(TableSurface surface)
+    {
+        _state = GameState.Intro;
+        gameUI.HideAll();
+        gameUI.gameObject.SetActive(false);   // tutorial tanpa HUD pertandingan
+        SetTimeScale(1f);
+        ResetTable();
+        UpdateBallColor();
+        ballController.PlaceAtRest(_ballStartPlane);
+        CatStageEvents.RaiseRoundStarted(true);
+        ApplyPlayerIdentity();
+        if (_tutorial == null) _tutorial = gameObject.AddComponent<TutorialDirector>();
+        _tutorial.Run(ballController, _tableController, surface, FinishTutorial);
+    }
+
+    void FinishTutorial()
+    {
+        GameSettings.SetTutorialSeen(GameSceneLoader.TutorialPart);
+        GameSceneLoader loader = GameSceneLoader.Instance;
+        LevelData next = GameSceneLoader.AfterTutorial;
+        GameSceneLoader.AfterTutorial = null;
+        if (next != null && loader != null)
+        {
+            OnLevelUnloading();
+            loader.LoadLevel(next);
+        }
+        else
+        {
+            ReturnToMenu(GameSceneLoader.TutorialReturnScreen);
+        }
     }
 
     void BindZones()
@@ -144,6 +184,8 @@ public class RoundManager : MonoBehaviour
 
     public void OnLevelUnloading()
     {
+        if (_intro != null) _intro.Cancel();
+        if (_tutorial != null) _tutorial.Cancel();
         Sfx.StopLoops();
         Sfx.Ambience(LevelAmbience.None);
         _state = GameState.Idle;
@@ -169,6 +211,7 @@ public class RoundManager : MonoBehaviour
 
     void StartMatch()
     {
+        if (_intro != null) _intro.Cancel();
         _currentRound = 0;
         _playerAIsTable = true;
         scoreManager.Reset();
@@ -190,7 +233,38 @@ public class RoundManager : MonoBehaviour
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
     }
 
+    // Dari layar peran: masuk ke intro ronde (fly-in, bola muncul, hitung mundur), lalu BeginPlaying dipanggil saat GO.
     void StartRound()
+    {
+        bool firstRound = _currentRound == 0;
+        _state = GameState.Intro;
+
+        // Panduan singkat tampil sekali sebelum match pertama (bisa dilewati; dibuka lagi dari menu Pause).
+        if (firstRound && !GameSettings.HowToPlaySeen)
+        {
+            HowToPlayOverlay.Open(StartRound);
+            return;
+        }
+        gameUI.HideAll();
+        SetTimeScale(1f);   // efek dunia (api, gelembung, dll) tetap hidup selama intro; input masih terkunci
+
+        ResetTable();
+        UpdateBallColor();
+        ballController.PlaceAtRest(_ballStartPlane);
+        CatStageEvents.RaiseRoundStarted(_playerAIsTable);
+
+        gameUI.UpdateRound(_currentRound + 1, config.roundsPerMatch);
+        gameUI.UpdatePlayerPanels(_playerAIsTable);
+        ApplyPlayerIdentity();
+        gameUI.UpdateTimer(_roundDuration);
+        gameUI.UpdateLives(config.ballLives);
+
+        if (_intro == null) _intro = gameObject.AddComponent<RoundIntro>();
+        _intro.Run(this, ballController.gameObject, firstRound, _levelData, _currentRound + 1, config.roundsPerMatch,
+                   () => Input.GetKeyDown(KeyCode.Space) || ConfirmPressed(), BeginPlaying);
+    }
+
+    void BeginPlaying()
     {
         _currentRound++;
         _state = GameState.Playing;
@@ -205,7 +279,6 @@ public class RoundManager : MonoBehaviour
         ballController.ResetSkill();
         WireInput();
         UpdateBallColor();
-        CatStageEvents.RaiseRoundStarted(_playerAIsTable);
 
         _intenseMusic = false;
         _lastTickSecond = 99;
@@ -321,6 +394,9 @@ public class RoundManager : MonoBehaviour
             case GameState.Idle:
                 break;
 
+            case GameState.Intro:
+                break;   // RoundIntro mengatur urutannya
+
             case GameState.Paused:
                 gameUI.PauseMenu.Tick(inputProvider != null ? inputProvider.MenuAny : null);
                 break;
@@ -366,7 +442,7 @@ public class RoundManager : MonoBehaviour
                     {
                         _isRespawning = false;
                         ResetBall();
-                        Sfx.Play(SfxId.BallRespawn);
+                        BallSpawnFx.Play(ballController.gameObject, false);   // efek muncul + suara respawn
                         WireInput();
                     }
                 }

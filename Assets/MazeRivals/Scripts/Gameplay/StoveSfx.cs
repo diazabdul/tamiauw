@@ -7,6 +7,7 @@ public static class StoveSfx
     static AudioClip _hiss, _ignite, _burn, _boom;
 
     public static void PlayWarning() => Play(ref _hiss, MakeHiss, 0.35f, 1f);
+    public static void PlayFlyby() => Play(ref _ignite, MakeIgnite, 0.35f, 1.5f);
     public static void PlayIgnite() => Play(ref _ignite, MakeIgnite, 0.6f, 1f);
     public static void PlayExplosion() => Play(ref _boom, MakeBoom, 0.9f, 1f);
     public static void PlayBurn() => Play(ref _burn, MakeBurn, 0.7f, 1f);

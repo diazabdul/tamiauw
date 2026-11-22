@@ -3,34 +3,42 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Satu entri level di Level Select. Semua referensi opsional kecuali button.
+// Tampilan (bingkai, foto papan, teks) disusun di prefab menu; skrip ini mengisi data dan sorotan kartu terpilih.
 public class LevelCardUI : MonoBehaviour
 {
     [SerializeField] Button button;
     [SerializeField] TMP_Text nameText;
     [SerializeField] TMP_Text infoText;
-    [Tooltip("Thumbnail (fase 2). Disembunyikan kalau LevelData belum punya gambar.")]
+    [Tooltip("Bingkai thumbnail (berfungsi sebagai mask).")]
     [SerializeField] Image thumbnail;
+    [Tooltip("Foto papan level; di dalam thumbnail.")]
+    [SerializeField] Image photo;
+    [SerializeField] CanvasGroup group;
+    [SerializeField] float selectedScale = 1.06f;
+    [SerializeField] float idleScale = 0.95f;
+    [SerializeField] float idleAlpha = 0.78f;
 
     public Button Button => button;
+    public LevelData Level { get; private set; }
 
     public void Setup(LevelData level, float roundDuration)
     {
+        Level = level;
         if (nameText != null) nameText.text = level.levelName;
         if (infoText != null)
         {
-            // Tingkat kesulitan diambil dari kata pertama deskripsi ("Mudah." / "Sulit.").
-            string diff = "";
-            if (!string.IsNullOrEmpty(level.description))
-            {
-                int dot = level.description.IndexOf('.');
-                string first = dot > 0 ? level.description.Substring(0, dot) : "";
-                if (first == "Mudah" || first == "Sulit") diff = first + "  |  ";
-            }
-            string skill = level.skillsEnabled ? "Skill aktif" : "Tanpa skill";
-            string text = diff + skill + "  |  " + Mathf.RoundToInt(roundDuration) + " s per ronde";
-            if (LevelRecords.TryGet(level.levelName, out float best)) text += "\nRekor: " + best.ToString("F1") + " s";
-            infoText.text = text;
+            string d = LevelDisplay.Difficulty(level);
+            infoText.text = (d.Length > 0 ? d + "  |  " : "") + LevelDisplay.SkillLabel(level);
         }
-        if (thumbnail != null) thumbnail.enabled = false;
+        bool hasPhoto = level.thumbnail != null;
+        if (photo != null) { photo.sprite = level.thumbnail; photo.enabled = hasPhoto; }
+        if (thumbnail != null && photo != null) thumbnail.enabled = true;
+        else if (thumbnail != null) thumbnail.enabled = false;
+    }
+
+    public void Refresh(bool selected)
+    {
+        transform.localScale = Vector3.one * (selected ? selectedScale : idleScale);
+        if (group != null) group.alpha = selected ? 1f : idleAlpha;
     }
 }

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 824d7b524d5b48c41a29bc4458d9aef3, type: 3}
+  m_Name: UiSkin
+  m_EditorClassIdentifier: 
+  panelModal: {fileID: 21300000, guid: f07edb8599229d0468e17f24397538ab, type: 3}
+  button: {fileID: 21300000, guid: aef371a0e83025349bf6b1bb91fc1ad1, type: 3}
+  badge: {fileID: 21300000, guid: 29b8d3bf6bd50064f8ec5d65b0a1ae24, type: 3}
+  keycap: {fileID: 21300000, guid: 853a7d720f3c34248a5e353e2218196e, type: 3}
+  input: {fileID: 21300000, guid: 9b1f51486d6cbdb489995317449161cb, type: 3}
+  banner: {fileID: 21300000, guid: 532066df8738e394eab4632348d813a5, type: 3}
+  sliderTrack: {fileID: 21300000, guid: 1effa062100e5dd4c8eba2e5f623e139, type: 3}
+  sliderFill: {fileID: 21300000, guid: 727517e5530e2f0458d9b7640984fbb4, type: 3}
+  sliderHandle: {fileID: 21300000, guid: 87d0a4267300c9148992c1d52323c23d, type: 3}
+  toggleTrack: {fileID: 21300000, guid: be7e6510b4117b54e988a0157d21e9f0, type: 3}
+  toggleKnob: {fileID: 21300000, guid: b79e357b2e8d18949960bc4c66d06df9, type: 3}
+  iconTable: {fileID: 21300000, guid: 38a8bd728d304964c92dad26e3dbb296, type: 3}
+  iconBall: {fileID: 21300000, guid: fd368a6271ea13245a1efa1157069533, type: 3}
+  iconTrap: {fileID: 21300000, guid: 37647366204d6ab46bbd8129780d220f, type: 3}
+  iconBoost: {fileID: 21300000, guid: ab08b35b248a1b94086aa690e4a734a4, type: 3}
+  iconFlag: {fileID: 21300000, guid: 9332173ee7b9b384a9bc9c9b84cce0a8, type: 3}
+  iconTimer: {fileID: 21300000, guid: 1d4d63ded52038740aa7a1045cc7a93b, type: 3}
+  iconPaw: {fileID: 21300000, guid: 54514ef846af16c4a91f93b004f654b5, type: 3}
+  displayFont: {fileID: 11400000, guid: 0dc2fee5ca593e24ebace94e71ef9ef2, type: 2}
+  bodyFont: {fileID: 11400000, guid: ebac6883e08f8ec4c85856462cbd440d, type: 2}

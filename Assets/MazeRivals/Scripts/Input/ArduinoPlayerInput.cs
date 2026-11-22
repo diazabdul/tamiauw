@@ -43,6 +43,9 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuI
     bool _swPrevious;
     bool _backThisFrame;
 
+    // Pengali sensitivitas dari Settings (diatur InputProvider).
+    public float SensitivityScale { get; set; } = 1f;
+
     public Vector2 Tilt => _tilt;
     public Vector2 Move => _move.sqrMagnitude > 0.01f ? _move.normalized : Vector2.zero;
     public bool SkillPressedThisFrame => _skillThisFrame;
@@ -151,7 +154,7 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuI
         if (config.invertTiltX) tiltX = -tiltX;
         if (config.invertTiltY) tiltY = -tiltY;
 
-        _tilt = new Vector2(tiltX, tiltY);
+        _tilt = new Vector2(Mathf.Clamp(tiltX * SensitivityScale, -1f, 1f), Mathf.Clamp(tiltY * SensitivityScale, -1f, 1f));
 
         // --- Hitung Move (joystick) ---
         float joyNormX = (data.joyX - _joyXCenter) / 512f;

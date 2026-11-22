@@ -8,6 +8,11 @@ public class GameSceneLoader : MonoBehaviour
     public static GameSceneLoader Instance { get; private set; }
     public static string PendingScene;
 
+    // Tutorial: level yang dimuat setelah tutorial selesai (null = kembali ke menu), dan layar tujuan di menu.
+    public static LevelData AfterTutorial;
+    public static int TutorialPart = 1;   // 1 = dasar, 2 = jebakan (kompor, minyak, lem)
+    public static MenuScreen TutorialReturnScreen = MenuScreen.Home;
+
     // Level uji sementara (belum terdaftar di LevelRegistry), diisi oleh Play Current Scene di editor.
     public static LevelData PendingLevel;
 

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public enum InputMode { Keyboard, Arduino, Auto }
@@ -15,9 +16,26 @@ public class InputProvider : MonoBehaviour
 
     public static InputProvider Instance { get; private set; }
 
+    // Dipanggil saat perangkat salah satu pemain mungkin berganti (controller terhubung/terputus).
+    // UI cukup berlangganan dan membaca GetDevice() lagi, tanpa memeriksa tiap frame.
+    public static event Action DevicesChanged;
+
+    void OnEnable() => SerialControllerManager.ConnectionChanged += OnControllerConnectionChanged;
+    void OnDisable() => SerialControllerManager.ConnectionChanged -= OnControllerConnectionChanged;
+    void OnControllerConnectionChanged(int playerId, bool connected) => DevicesChanged?.Invoke();
+
     bool _playerAIsTable = true;
 
     void Awake() => Instance = this;
+
+    void Update()
+    {
+        float a = GameSettings.GetSensitivity(true), b = GameSettings.GetSensitivity(false);
+        if (playerAKeyboard != null) playerAKeyboard.SensitivityScale = a;
+        if (playerBKeyboard != null) playerBKeyboard.SensitivityScale = b;
+        if (playerAArduino != null) playerAArduino.SensitivityScale = a;
+        if (playerBArduino != null) playerBArduino.SensitivityScale = b;
+    }
 
     void OnDestroy()
     {

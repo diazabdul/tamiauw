@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using System.Globalization;
 
@@ -8,6 +9,9 @@ public class SerialControllerManager : MonoBehaviour
 
     [Header("Controller Player 2")]
     [SerializeField] SerialController serialPlayer2;
+
+    // Dipanggil hanya saat status koneksi sebuah controller berubah (playerId, terhubung).
+    public static event Action<int, bool> ConnectionChanged;
 
     ControllerData _data1;
     ControllerData _data2;
@@ -61,7 +65,7 @@ public class SerialControllerManager : MonoBehaviour
 
         if (ReferenceEquals(msg, SerialController.SERIAL_DEVICE_CONNECTED))
         {
-            connected = true;
+            SetConnected(expectedId, ref connected, true);
             data.connected = true;
             Debug.Log("Controller Player " + expectedId + " terhubung");
             return;
@@ -69,7 +73,7 @@ public class SerialControllerManager : MonoBehaviour
 
         if (ReferenceEquals(msg, SerialController.SERIAL_DEVICE_DISCONNECTED))
         {
-            connected = false;
+            SetConnected(expectedId, ref connected, false);
             data.connected = false;
             Debug.Log("Controller Player " + expectedId + " terputus");
             return;
@@ -80,8 +84,15 @@ public class SerialControllerManager : MonoBehaviour
         {
             ParseDataLine(msg, ref data);
             data.connected = true;
-            connected = true;
+            SetConnected(expectedId, ref connected, true);
         }
+    }
+
+    static void SetConnected(int playerId, ref bool field, bool value)
+    {
+        if (field == value) return;
+        field = value;
+        ConnectionChanged?.Invoke(playerId, value);
     }
 
     void ParseDataLine(string line, ref ControllerData data)

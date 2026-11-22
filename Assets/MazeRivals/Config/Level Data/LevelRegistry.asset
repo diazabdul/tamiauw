@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: LevelRegistry
   m_EditorClassIdentifier: 
   levels:
-  - {fileID: 11400000, guid: 253c00ba1b892854dbccb8bc3ed747dc, type: 2}
-  - {fileID: 11400000, guid: 4110a03df12a5ad4f8e7e7c288768e22, type: 2}
+  - {fileID: 11400000, guid: 60ffcaab04173e7468cf25594fd16694, type: 2}
+  - {fileID: 11400000, guid: 5d22139ccc1532e4dae74980d72710e1, type: 2}
