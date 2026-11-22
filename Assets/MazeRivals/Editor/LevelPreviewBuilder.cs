@@ -14,6 +14,7 @@ public static class LevelPreviewBuilder
     const string PreviewRoot = "Assets/MazeRivals/Art/LevelPreviews";
     const string BootstrapperPath = "Assets/Scenes/Bootstrapper.unity";
     const string OriginalSceneKey = "MazeRivals.PreviewRecScene";
+    const string QueueKey = "MazeRivals.PreviewRecQueue";
     const string RoundPath = "Assets/MazeRivals/Resources/UI/ui_round.png";
 
     static LevelPreviewBuilder()
@@ -26,7 +27,54 @@ public static class LevelPreviewBuilder
     // ================================================================
 
     [MenuItem("Tools/Maze Rivals/Level/Rekam Preview Level 3 (prototipe 2.5D)", priority = 67)]
-    static void RecordLevel3() => Record("Level 3.unity");
+    static void RecordLevel3()
+    {
+        if (!PrepareRecording()) return;
+        Record("Level 3.unity");
+    }
+
+    [MenuItem("Tools/Maze Rivals/Level/Rekam Preview Semua Level", priority = 68)]
+    static void RecordAll()
+    {
+        if (EditorApplication.isPlaying || EditorApplication.isCompiling) { Debug.LogWarning("Hentikan Play Mode / tunggu compile dulu."); return; }
+
+        var files = new List<string>();
+        foreach (string guid in AssetDatabase.FindAssets("t:LevelData"))
+        {
+            var level = AssetDatabase.LoadAssetAtPath<LevelData>(AssetDatabase.GUIDToAssetPath(guid));
+            if (level == null || level.hiddenInMenu || level.isTutorial) continue;
+            var sceneAsset = new SerializedObject(level).FindProperty("scene")?.FindPropertyRelative("asset");
+            if (sceneAsset == null || sceneAsset.objectReferenceValue == null) continue;
+            string file = Path.GetFileName(AssetDatabase.GetAssetPath(sceneAsset.objectReferenceValue));
+            if (!files.Contains(file)) files.Add(file);
+        }
+        files.Sort();
+        if (files.Count == 0) { Debug.LogWarning("Tidak ada level yang bisa direkam."); return; }
+        if (!PrepareRecording()) return;
+
+        SessionState.SetString(QueueKey, string.Join("|", files));
+        RecordNext();
+    }
+
+    static bool PrepareRecording()
+    {
+        if (EditorApplication.isPlaying || EditorApplication.isCompiling) { Debug.LogWarning("Hentikan Play Mode / tunggu compile dulu."); return false; }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
+        SessionState.SetString(OriginalSceneKey, EditorSceneManager.GetActiveScene().path);
+        return true;
+    }
+
+    // Ambil level berikutnya dari antrean dan rekam (satu sesi Play per level).
+    static void RecordNext()
+    {
+        string queue = SessionState.GetString(QueueKey, "");
+        if (string.IsNullOrEmpty(queue)) return;
+        int bar = queue.IndexOf('|');
+        string next = bar < 0 ? queue : queue.Substring(0, bar);
+        string rest = bar < 0 ? "" : queue.Substring(bar + 1);
+        if (string.IsNullOrEmpty(rest)) SessionState.EraseString(QueueKey); else SessionState.SetString(QueueKey, rest);
+        Record(next);
+    }
 
     static void Record(string sceneFileName)
     {
@@ -50,9 +98,6 @@ public static class LevelPreviewBuilder
             break;
         }
         if (assetPath == null) { Debug.LogWarning("Tidak ada LevelData yang menunjuk " + sceneFileName + ". Jalankan 'Daftarkan Level 1-4 ke Registry' dulu."); return; }
-
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        SessionState.SetString(OriginalSceneKey, EditorSceneManager.GetActiveScene().path);
 
         string outDir = PreviewRoot + "/" + sceneName.Replace(' ', '_').ToLowerInvariant();
         var job = new LevelPreviewRecorder.Job { outDir = outDir, levelAsset = assetPath };
@@ -93,7 +138,17 @@ public static class LevelPreviewBuilder
         string json = SessionState.GetString(LevelPreviewRecorder.DoneKey, "");
         string original = SessionState.GetString(OriginalSceneKey, "");
         bool pending = !string.IsNullOrEmpty(original);
-        if (!string.IsNullOrEmpty(json)) { SessionState.EraseString(LevelPreviewRecorder.DoneKey); Import(JsonUtility.FromJson<LevelPreviewRecorder.Job>(json)); }
+        bool ok = !string.IsNullOrEmpty(json);
+        if (ok) { SessionState.EraseString(LevelPreviewRecorder.DoneKey); Import(JsonUtility.FromJson<LevelPreviewRecorder.Job>(json)); }
+        else SessionState.EraseString(QueueKey);   // rekaman gagal: hentikan antrean
+
+        // Masih ada level di antrean: lanjut ke level berikutnya.
+        if (ok && !string.IsNullOrEmpty(SessionState.GetString(QueueKey, "")))
+        {
+            EditorApplication.delayCall += RecordNext;
+            return;
+        }
+
         if (pending)
         {
             SessionState.EraseString(OriginalSceneKey);
@@ -160,8 +215,6 @@ public static class LevelPreviewBuilder
         {
             var ui = root.GetComponentInChildren<LevelSelectUI>(true);
             if (ui == null) { Debug.LogWarning("LevelSelectUI tidak ditemukan di prefab."); return; }
-            if (ui.transform.Find("PreviewFrame") != null) { Debug.Log("Level Select sudah punya preview besar. Tidak ada yang diubah."); return; }
-
             var uiSo = new SerializedObject(ui);
             var card = uiSo.FindProperty("cardTemplate").objectReferenceValue as LevelCardUI;
             var row = uiSo.FindProperty("cardContainer").objectReferenceValue as RectTransform;
@@ -172,6 +225,35 @@ public static class LevelPreviewBuilder
                 return;
             }
 
+            bool changed = false;
+            if (ui.transform.Find("PreviewFrame") == null) { BuildPreview(ui, uiSo, card, row, panel); changed = true; }
+            if (PolishTabs(card)) changed = true;
+
+            if (changed)
+            {
+                PrefabUtility.SaveAsPrefabAsset(root, MainMenuPrefabBuilder.PrefabPath);
+                Debug.Log("Level Select diperbarui (preview besar dan tab level).");
+            }
+            else Debug.Log("Level Select sudah rapi. Tidak ada yang diubah.");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    // Tab level: foto kecil dibuang (preview besar sudah menampilkan papannya); nama dan chip dipusatkan.
+    static bool PolishTabs(LevelCardUI card)
+    {
+        var cardSo = new SerializedObject(card);
+        var thumb = cardSo.FindProperty("thumbnail").objectReferenceValue as Image;
+        if (thumb == null || !thumb.gameObject.activeSelf) return false;
+        thumb.gameObject.SetActive(false);
+        PlaceCard(cardSo, "nameText", new Vector2(360f, 52f), new Vector2(0f, 16f), 44f);
+        PlaceCard(cardSo, "infoText", new Vector2(360f, 30f), new Vector2(0f, -24f), 22f);
+        return true;
+    }
+
+    static void BuildPreview(LevelSelectUI ui, SerializedObject uiSo, LevelCardUI card, RectTransform row, RectTransform panel)
+    {
+        {
             var screen = (RectTransform)ui.transform;
             var round = AssetDatabase.LoadAssetAtPath<Sprite>(RoundPath);
 
@@ -232,10 +314,7 @@ public static class LevelPreviewBuilder
             PlaceCard(cardSo, "nameText", new Vector2(230f, 44f), new Vector2(70f, 18f), 36f);
             PlaceCard(cardSo, "infoText", new Vector2(230f, 30f), new Vector2(70f, -22f), 20f);
 
-            PrefabUtility.SaveAsPrefabAsset(root, MainMenuPrefabBuilder.PrefabPath);
-            Debug.Log("Level Select disusun ulang: preview besar di kiri, panel info di kanan, tab level di bawah.");
         }
-        finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
     static void Place(RectTransform parent, string childName, Vector2 size, Vector2 pos, float fontSize)
