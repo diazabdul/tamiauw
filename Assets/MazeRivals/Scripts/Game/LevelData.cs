@@ -8,6 +8,8 @@ public enum LevelAmbience { None = 0, Kitchen = 1 }
 public class LevelData : ScriptableObject
 {
     public string levelName = "Level";
+    [Tooltip("Thumbnail di Level Select. Diisi otomatis oleh Tools > Maze Rivals > Level > Ambil Thumbnail Level.")]
+    public Sprite thumbnail;
     public SceneReference scene;
 
     [Tooltip("Ambience latar selama level dimainkan.")]
