@@ -171,7 +171,8 @@ public static class LevelSelectBuilder
         {
             foreach (string guid in AssetDatabase.FindAssets("t:LevelData"))
             {
-                var level = AssetDatabase.LoadAssetAtPath<LevelData>(AssetDatabase.GUIDToAssetPath(guid));
+                string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+                var level = AssetDatabase.LoadAssetAtPath<LevelData>(assetPath);
                 if (level == null || level.hiddenInMenu || level.isTutorial) continue;
 
                 string scenePath = LevelBuilderUtil.Folder + "/" + level.levelName + ".unity";
@@ -191,6 +192,9 @@ public static class LevelSelectBuilder
                     imp.alphaIsTransparency = false;
                     imp.SaveAndReimport();
                 }
+                // Membuka scene bisa melepas asset dari memori, jadi muat ulang LevelData sebelum mengisinya.
+                level = AssetDatabase.LoadAssetAtPath<LevelData>(assetPath);
+                if (level == null) { Debug.LogWarning("LevelData " + assetPath + " tidak bisa dimuat ulang."); continue; }
                 level.thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(png);
                 EditorUtility.SetDirty(level);
                 done++;
