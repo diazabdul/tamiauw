@@ -106,6 +106,7 @@ public class LevelPreviewRecorder : MonoBehaviour
                 foreach (var s in StoveTrap.All.ToArray()) s.Activate();
 
             yield return new WaitForEndOfFrame();
+            LevelPreviewRig.HideRoleMarkers();
             cam.Render();
             RenderTexture.active = rt;
             tex.ReadPixels(new Rect(0, 0, job.width, job.height), 0, 0);

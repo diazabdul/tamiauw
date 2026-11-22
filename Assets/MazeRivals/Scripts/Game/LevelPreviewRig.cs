@@ -82,6 +82,18 @@ public static class LevelPreviewRig
         return hidden;
     }
 
+    // Cincin lantai dan ikon peran dibuat RoleMarker sebagai objek akar tersendiri saat Play (bukan anak kucing),
+    // jadi dicari lewat nama. Dipanggil tiap frame rekaman karena ikon bisa muncul lagi saat ronde mulai.
+    public static void HideRoleMarkers()
+    {
+        foreach (var r in Object.FindObjectsOfType<SpriteRenderer>())
+        {
+            if (!r.enabled) continue;
+            for (Transform t = r.transform; t != null; t = t.parent)
+                if (t.name.StartsWith("PenandaLantai_") || t.name.StartsWith("IkonPeran_")) { r.enabled = false; break; }
+        }
+    }
+
     public static void Restore(List<Object> hidden)
     {
         if (hidden == null) return;
