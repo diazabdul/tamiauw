@@ -46,6 +46,7 @@ public static class MenuStyleBuilder
             changed |= NavHint(root.transform.Find("Screen_TutorialSelect"), "watch");
             changed |= NavHint(root.transform.Find("Screen_LevelSelect"), "play");
             changed |= CatHint(root.transform.Find("Screen_CatSelect"));
+            changed |= FixIconColors(root.transform);
 
             if (changed)
             {
@@ -183,6 +184,20 @@ public static class MenuStyleBuilder
         return true;
     }
 
+    // Perbaikan untuk hint yang sudah dibuat: ikon putih di atas keycap krem tidak terlihat, jadi diwarnai gelap.
+    static bool FixIconColors(Transform root)
+    {
+        bool changed = false;
+        foreach (var img in root.GetComponentsInChildren<Image>(true))
+        {
+            if (img.name != "Icon" || img.transform.parent == null || !img.transform.parent.name.StartsWith("Icon_")) continue;
+            if (img.color == Ink) continue;
+            img.color = Ink;
+            changed = true;
+        }
+        return changed;
+    }
+
     // Hint lama (teks statis, pil controller sementara, komponen penggantinya) dimatikan atau dibuang.
     static void RetireOldHints(Transform screen)
     {
@@ -272,6 +287,7 @@ public static class MenuStyleBuilder
             icon.sizeDelta = new Vector2(34f, 34f);
             var img = icon.gameObject.AddComponent<Image>();
             img.sprite = Load(sprite);
+            img.color = Ink;   // PNG ikon berwarna putih (topeng), harus diwarnai agar terlihat di atas keycap krem
             img.preserveAspect = true;
             img.raycastTarget = false;
         }
