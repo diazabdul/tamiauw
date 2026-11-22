@@ -48,8 +48,10 @@ public static class MainMenuPrefabBuilder
         HomeScreenUI home = BuildHome(root.transform);
         CatSelectUI cats = BuildCatSelect(root.transform);
         LevelSelectUI levels = BuildLevelSelect(root.transform);
+        TutorialSelectUI tutorial = BuildTutorialSelect(root.transform);
 
         Assign(flow, "home", home);
+        Assign(flow, "tutorialSelect", tutorial);
         Assign(flow, "catSelect", cats);
         Assign(flow, "levelSelect", levels);
         return root;
@@ -68,8 +70,8 @@ public static class MainMenuPrefabBuilder
 
         RectTransform list = NewRect("Buttons", screen);
         list.anchorMin = list.anchorMax = list.pivot = new Vector2(0.5f, 0.5f);
-        list.sizeDelta = new Vector2(520, 360);
-        list.anchoredPosition = new Vector2(0, -110);
+        list.sizeDelta = new Vector2(520, 470);
+        list.anchoredPosition = new Vector2(0, -135);
         var layout = list.gameObject.AddComponent<VerticalLayoutGroup>();
         layout.spacing = 22;
         layout.childAlignment = TextAnchor.UpperCenter;
@@ -78,12 +80,14 @@ public static class MainMenuPrefabBuilder
         layout.childForceExpandHeight = false;
 
         Button play = NewButton("Btn_Play", list, "Play", Yellow, 124, 56);
+        Button tutorial = NewButton("Btn_Tutorial", list, "Tutorial", Color.white, 89, 40);
         Button settings = NewButton("Btn_Settings", list, "Settings", Color.white, 89, 40);
         Button quit = NewButton("Btn_Quit", list, "Quit", Color.white, 89, 40);
 
         Hint(screen, "Arrows / W S / Joystick: select     Enter / Space / Skill: confirm");
 
         Assign(ui, "playButton", play);
+        Assign(ui, "tutorialButton", tutorial);
         Assign(ui, "settingsButton", settings);
         Assign(ui, "quitButton", quit);
         return ui;
@@ -187,6 +191,147 @@ public static class MainMenuPrefabBuilder
         Assign(ui, "cardContainer", row);
         Assign(ui, "cardTemplate", cardUI);
         return ui;
+    }
+
+
+    // ================================================================
+    // Tutorial
+    // ================================================================
+
+    // Menambahkan tombol Tutorial dan layar pilihan Tutorial ke prefab menu yang SUDAH ada, tanpa menimpa edit lain.
+    // Aman dijalankan berulang: bagian yang sudah ada dilewati.
+    [MenuItem("Tools/Maze Rivals/Tambah Layar Tutorial ke Main Menu Prefab", priority = 64)]
+    public static void UpgradePrefab()
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null) { EnsurePrefab(); return; }
+
+        GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            var flow = root.GetComponent<MainMenuFlow>();
+            var home = root.GetComponentInChildren<HomeScreenUI>(true);
+            bool changed = false;
+
+            if (root.transform.Find("Screen_TutorialSelect") == null)
+            {
+                Assign(flow, "tutorialSelect", BuildTutorialSelect(root.transform));
+                changed = true;
+            }
+
+            Transform list = home != null ? home.transform.Find("Buttons") : null;
+            if (list != null && list.Find("Btn_Tutorial") == null)
+            {
+                Button b = NewButton("Btn_Tutorial", list, "Tutorial", Color.white, 89, 40);
+                Transform settings = list.Find("Btn_Settings");
+                if (settings != null) b.transform.SetSiblingIndex(settings.GetSiblingIndex());
+                var lrt = (RectTransform)list;
+                lrt.sizeDelta = new Vector2(lrt.sizeDelta.x, 470);
+                lrt.anchoredPosition = new Vector2(lrt.anchoredPosition.x, -135);
+                Assign(home, "tutorialButton", b);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                Debug.Log("Prefab menu diperbarui: tombol Tutorial dan layar Screen_TutorialSelect ditambahkan.");
+            }
+            else Debug.Log("Prefab menu sudah punya layar Tutorial. Tidak ada yang diubah.");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    static TutorialSelectUI BuildTutorialSelect(Transform parent)
+    {
+        RectTransform screen = NewScreen("Screen_TutorialSelect", parent);
+        var ui = screen.gameObject.AddComponent<TutorialSelectUI>();
+
+        Title(screen, "Tutorial", 110, -130f);
+        TMP_Text sub = NewText("Subtitle", screen, "Pick one to watch. Each also plays once before its levels.", 30, Color.white);
+        Place(sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(1500, 50), new Vector2(0, -235));
+
+        RectTransform row = CardRow("Cards", screen, 70, -30f);
+        TutorialCardUI basic = BuildTutorialCard(row, 1, "BASIC MOVE", "Tilt the table, roll the ball, use boost pads and avoid holes.", "LEVELS 1-2",
+            new Color32(0xFF, 0x8A, 0x1F, 0xFF), new Color32(196, 240, 222, 255), new[] { "ui_icon_table", "ui_icon_ball", "ui_icon_flag" }, false);
+        TutorialCardUI obstacle = BuildTutorialCard(row, 2, "OBSTACLE", "Stoves, slippery oil and sticky glue change how the ball moves.", "LEVELS 3-4",
+            new Color32(0xFF, 0x5A, 0x8A, 0xFF), new Color32(255, 222, 196, 255), new[] { "ui_icon_trap", null, null }, true);
+
+        Hint(screen, "Arrows / A D / Joystick: select     Enter / Skill: watch     Esc: back");
+
+        var so = new SerializedObject(ui);
+        SerializedProperty arr = so.FindProperty("cards");
+        arr.arraySize = 2;
+        arr.GetArrayElementAtIndex(0).objectReferenceValue = basic;
+        arr.GetArrayElementAtIndex(1).objectReferenceValue = obstacle;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return ui;
+    }
+
+    // Kartu 600x520: thumbnail (isi "Art" boleh diganti screenshot), nama, deskripsi, chip level, chip status.
+    static TutorialCardUI BuildTutorialCard(Transform row, int part, string title, string desc, string levels,
+                                            Color accent, Color thumbColor, string[] icons, bool blobs)
+    {
+        RectTransform card = NewRect("TutorialCard_" + title, row);
+        card.sizeDelta = new Vector2(600, 520);
+        card.gameObject.AddComponent<LayoutElement>().preferredWidth = 600;
+        var cardUI = card.gameObject.AddComponent<TutorialCardUI>();
+
+        Image highlight = NewImage("Highlight", card, LoadSprite("ui_card_level"), accent, Image.Type.Sliced);
+        Stretch(highlight.rectTransform, -16f);
+        highlight.gameObject.SetActive(false);
+        Image frame = NewImage("Frame", card, LoadSprite("ui_card_level"), Color.white, Image.Type.Sliced);
+        Stretch(frame.rectTransform);
+        var button = card.gameObject.AddComponent<Button>();
+        button.targetGraphic = frame;
+        button.colors = ButtonColors();
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+
+        Image thumb = NewImage("Thumbnail", card, LoadSprite("ui_mask_thumb"), thumbColor, Image.Type.Sliced);
+        Place(thumb.rectTransform, new Vector2(0.5f, 1f), new Vector2(540, 230), new Vector2(0, -150));
+
+        // Ilustrasi sementara (hapus "Art" lalu isi sprite Thumbnail dengan screenshot kalau sudah ada)
+        RectTransform art = NewRect("Art", thumb.rectTransform);
+        Stretch(art);
+        float[] xs = { -170f, 0f, 170f };
+        for (int i = 0; i < 3; i++)
+        {
+            Sprite sprite = icons[i] != null ? LoadSprite(icons[i]) : null;
+            Image icon = NewImage("Icon" + i, art, sprite, Ink, Image.Type.Simple);
+            icon.preserveAspect = true;
+            if (sprite == null && blobs)
+            {
+                icon.sprite = LoadSprite("ui_badge");
+                icon.type = Image.Type.Sliced;
+                icon.color = i == 1 ? new Color32(255, 176, 41, 255) : Color.white;   // minyak, lem
+            }
+            Place(icon.rectTransform, new Vector2(0.5f, 0.5f), sprite == null ? new Vector2(130, 100) : new Vector2(110, 110), new Vector2(xs[i], 10));
+        }
+
+        TMP_Text name = NewText("Name", card, title, 56, Ink);
+        UIFonts.ApplyDisplay(name);
+        Place(name.rectTransform, new Vector2(0.5f, 0f), new Vector2(540, 70), new Vector2(0, 205));
+        TMP_Text description = NewText("Description", card, desc, 28, new Color32(0x6F, 0x5F, 0x86, 0xFF));
+        description.fontStyle = FontStyles.Normal;
+        Place(description.rectTransform, new Vector2(0.5f, 0f), new Vector2(520, 90), new Vector2(0, 130));
+
+        Image levelsBadge = NewImage("LevelsBadge", card, LoadSprite("ui_badge"), Yellow, Image.Type.Sliced);
+        Place(levelsBadge.rectTransform, new Vector2(0.5f, 0f), new Vector2(210, 56), new Vector2(-125, 56));
+        TMP_Text levelsText = NewText("Text", levelsBadge.rectTransform, levels, 26, Ink);
+        Stretch(levelsText.rectTransform);
+
+        Image statusBadge = NewImage("StatusBadge", card, LoadSprite("ui_badge"), new Color32(255, 90, 138, 255), Image.Type.Sliced);
+        Place(statusBadge.rectTransform, new Vector2(0.5f, 0f), new Vector2(210, 56), new Vector2(125, 56));
+        TMP_Text statusText = NewText("Text", statusBadge.rectTransform, "NEW", 26, Ink);
+        Stretch(statusText.rectTransform);
+
+        var so = new SerializedObject(cardUI);
+        so.FindProperty("part").intValue = part;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Assign(cardUI, "button", button);
+        Assign(cardUI, "highlight", highlight);
+        Assign(cardUI, "statusText", statusText);
+        Assign(cardUI, "statusBadge", statusBadge);
+        return cardUI;
     }
 
     // ================================================================

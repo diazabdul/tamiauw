@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public enum MenuScreen { Home, CatSelect, LevelSelect }
+public enum MenuScreen { Home, CatSelect, LevelSelect, TutorialSelect }
 
 // Mengatur layar di scene MainMenu: Home -> Cat Select -> Level Select -> match.
 public class MainMenuFlow : MonoBehaviour
@@ -9,6 +9,7 @@ public class MainMenuFlow : MonoBehaviour
     [SerializeField] MenuScreenBase home;
     [SerializeField] MenuScreenBase catSelect;
     [SerializeField] MenuScreenBase levelSelect;
+    [SerializeField] MenuScreenBase tutorialSelect;
 
     MenuScreenBase _current;
 
@@ -29,7 +30,7 @@ public class MainMenuFlow : MonoBehaviour
         MenuScreenBase next = Get(screen);
         if (next == null) return;
 
-        foreach (var s in new[] { home, catSelect, levelSelect })
+        foreach (var s in new[] { home, catSelect, levelSelect, tutorialSelect })
             if (s != null) s.gameObject.SetActive(s == next);
 
         _current = next;
@@ -42,6 +43,7 @@ public class MainMenuFlow : MonoBehaviour
         {
             case MenuScreen.CatSelect: return catSelect;
             case MenuScreen.LevelSelect: return levelSelect;
+            case MenuScreen.TutorialSelect: return tutorialSelect;
             default: return home;
         }
     }
