@@ -34,7 +34,7 @@ public static class LevelPreviewBuilder
         if (!File.Exists(BootstrapperPath)) { Debug.LogWarning("Bootstrapper scene belum ada. Jalankan Build All dulu."); return; }
 
         // Cari LevelData yang menunjuk scene itu.
-        string assetPath = null, sceneName = null;
+        string assetPath = null, sceneName = null, scenePathFound = null;
         foreach (string guid in AssetDatabase.FindAssets("t:LevelData"))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -46,6 +46,7 @@ public static class LevelPreviewBuilder
             if (Path.GetFileName(scenePath) != sceneFileName) continue;
             assetPath = path;
             sceneName = Path.GetFileNameWithoutExtension(scenePath);
+            scenePathFound = scenePath;
             break;
         }
         if (assetPath == null) { Debug.LogWarning("Tidak ada LevelData yang menunjuk " + sceneFileName + ". Jalankan 'Daftarkan Level 1-4 ke Registry' dulu."); return; }
@@ -55,6 +56,25 @@ public static class LevelPreviewBuilder
 
         string outDir = PreviewRoot + "/" + sceneName.Replace(' ', '_').ToLowerInvariant();
         var job = new LevelPreviewRecorder.Job { outDir = outDir, levelAsset = assetPath };
+
+        // Baca pose kamera gameplay dari scene level (Camera.main), sebelum Play dimulai.
+        EditorSceneManager.OpenScene(scenePathFound, OpenSceneMode.Single);
+        Camera game = Camera.main;
+        if (game != null)
+        {
+            job.hasCam = true;
+            job.camPos = game.transform.position;
+            job.camRot = game.transform.rotation;
+            job.camOrtho = game.orthographic;
+            job.camFov = game.fieldOfView;
+            job.camOrthoSize = game.orthographicSize;
+            job.camNear = game.nearClipPlane;
+            job.camFar = game.farClipPlane;
+            job.camClear = (int)game.clearFlags;
+            job.camBg = game.backgroundColor;
+            job.camMask = game.cullingMask;
+        }
+        else Debug.LogWarning("Camera.main tidak ditemukan di " + sceneName + "; memakai sudut bawaan.");
         SessionState.SetString(LevelPreviewRecorder.Key, JsonUtility.ToJson(job));
 
         // Minta Bootstrapper memuat scene level itu (sama seperti Play Current Scene).

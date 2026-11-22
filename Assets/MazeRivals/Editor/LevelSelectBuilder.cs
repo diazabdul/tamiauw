@@ -223,7 +223,7 @@ public static class LevelSelectBuilder
         Transform pivot = pivotGo.transform;
 
         var camGo = new GameObject("ThumbCam");
-        List<Renderer> hidden = null;
+        List<Object> hidden = null;
         try
         {
             var cam = camGo.AddComponent<Camera>();
@@ -231,8 +231,11 @@ public static class LevelSelectBuilder
             cam.backgroundColor = new Color32(255, 230, 194, 255);
             cam.allowHDR = false;
             cam.allowMSAA = false;
-            hidden = LevelPreviewRig.Isolate(pivot);
-            if (!LevelPreviewRig.Frame(cam, pivot, (float)ThumbW / ThumbH)) return false;
+            hidden = LevelPreviewRig.HideCats();
+            Camera game = Camera.main;
+            float aspect = (float)ThumbW / ThumbH;
+            if (game != null) LevelPreviewRig.CopyCamera(cam, game, aspect);   // sudut pandang gameplay
+            else if (!LevelPreviewRig.Frame(cam, pivot, aspect)) return false;
 
             var rt = new RenderTexture(ThumbW, ThumbH, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;

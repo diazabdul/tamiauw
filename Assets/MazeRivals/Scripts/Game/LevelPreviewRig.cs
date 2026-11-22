@@ -50,26 +50,46 @@ public static class LevelPreviewRig
         return true;
     }
 
-    // Mematikan sementara semua renderer di luar papan (meja dapur, rak, latar) supaya tidak menghalangi kamera.
-    // Partikel dan bola tetap tampil. Kembalikan dengan Restore.
-    public static List<Renderer> Isolate(Transform pivot)
+    // Meniru pose dan lensa kamera gameplay (Camera.main) supaya preview terlihat persis seperti di game.
+    public static void CopyCamera(Camera cam, Camera src, float aspect)
     {
-        var hidden = new List<Renderer>();
-        foreach (var r in Object.FindObjectsOfType<Renderer>())
+        cam.transform.SetPositionAndRotation(src.transform.position, src.transform.rotation);
+        cam.orthographic = src.orthographic;
+        cam.fieldOfView = src.fieldOfView;
+        cam.orthographicSize = src.orthographicSize;
+        cam.nearClipPlane = src.nearClipPlane;
+        cam.farClipPlane = src.farClipPlane;
+        cam.clearFlags = src.clearFlags;
+        cam.backgroundColor = src.backgroundColor;
+        cam.cullingMask = src.cullingMask;
+        cam.aspect = aspect;
+    }
+
+    // Mematikan sementara kucing pemain (model, syal, penanda peran) di scene. Kembalikan dengan Restore.
+    public static List<Object> HideCats()
+    {
+        var hidden = new List<Object>();
+        var roots = new List<Component>();
+        roots.AddRange(Object.FindObjectsOfType<TableCatPresenter>());
+        roots.AddRange(Object.FindObjectsOfType<RoleMarker>());
+        foreach (var c in roots)
         {
-            if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
-            if (r.transform.IsChildOf(pivot)) continue;
-            if (r is ParticleSystemRenderer || r is TrailRenderer) continue;
-            if (r.GetComponentInParent<BallController>() != null) continue;
-            r.enabled = false;
-            hidden.Add(r);
+            foreach (var r in c.GetComponentsInChildren<Renderer>())
+                if (r.enabled) { r.enabled = false; hidden.Add(r); }
+            foreach (var cv in c.GetComponentsInChildren<Canvas>())
+                if (cv.enabled) { cv.enabled = false; hidden.Add(cv); }
         }
         return hidden;
     }
 
-    public static void Restore(List<Renderer> hidden)
+    public static void Restore(List<Object> hidden)
     {
         if (hidden == null) return;
-        foreach (var r in hidden) if (r != null) r.enabled = true;
+        foreach (var o in hidden)
+        {
+            if (o == null) continue;
+            if (o is Renderer r) r.enabled = true;
+            else if (o is Canvas c) c.enabled = true;
+        }
     }
 }

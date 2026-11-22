@@ -22,6 +22,17 @@ public class LevelPreviewRecorder : MonoBehaviour
         public int height = 576;
         public int trapFrame = 6;      // frame saat semua kompor dinyalakan (peringatan 1 dtk + api 2 dtk)
         public float settle = 2.5f;    // detik menunggu intro level selesai
+        public bool hasCam;            // pose kamera gameplay dari scene (dibaca Editor sebelum Play)
+        public Vector3 camPos;
+        public Quaternion camRot = Quaternion.identity;
+        public bool camOrtho;
+        public float camFov = 60f;
+        public float camOrthoSize = 5f;
+        public float camNear = 0.3f;
+        public float camFar = 1000f;
+        public int camClear = (int)CameraClearFlags.Skybox;
+        public Color camBg = Color.black;
+        public int camMask = -1;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -57,8 +68,29 @@ public class LevelPreviewRecorder : MonoBehaviour
         cam.backgroundColor = new Color32(255, 230, 194, 255);
         cam.allowHDR = false;
         cam.allowMSAA = false;
-        LevelPreviewRig.Isolate(pivot);   // Play akan berhenti setelah ini, jadi tidak perlu dipulihkan
-        if (!LevelPreviewRig.Frame(cam, pivot, (float)job.width / job.height)) { Destroy(camGo); Fail("Papan tidak punya renderer."); yield break; }
+        // Kucing dimatikan (Play berhenti setelah rekaman, jadi tidak perlu dipulihkan).
+        foreach (var c in FindObjectsOfType<TableCatPresenter>()) c.gameObject.SetActive(false);
+        foreach (var m in FindObjectsOfType<RoleMarker>()) m.gameObject.SetActive(false);
+
+        float aspect = (float)job.width / job.height;
+        bool framed;
+        if (job.hasCam)
+        {
+            // Pose kamera gameplay dari scene, bukan Camera.main saat ini (intro bisa sedang menggerakkannya).
+            cam.transform.SetPositionAndRotation(job.camPos, job.camRot);
+            cam.orthographic = job.camOrtho;
+            cam.fieldOfView = job.camFov;
+            cam.orthographicSize = job.camOrthoSize;
+            cam.nearClipPlane = job.camNear;
+            cam.farClipPlane = job.camFar;
+            cam.clearFlags = (CameraClearFlags)job.camClear;
+            cam.backgroundColor = job.camBg;
+            cam.cullingMask = job.camMask;
+            cam.aspect = aspect;
+            framed = true;
+        }
+        else framed = LevelPreviewRig.Frame(cam, pivot, aspect);
+        if (!framed) { Destroy(camGo); Fail("Papan tidak punya renderer."); yield break; }
 
         var rt = new RenderTexture(job.width, job.height, 24, RenderTextureFormat.ARGB32);
         cam.targetTexture = rt;
