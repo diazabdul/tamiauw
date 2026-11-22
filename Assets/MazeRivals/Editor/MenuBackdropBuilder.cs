@@ -11,6 +11,7 @@ public static class MenuBackdropBuilder
     const string GradientPath = Dir + "/menu_bg_gradient.png";
     const string CheckerPath = Dir + "/menu_bg_checker.png";
     const string PawPath = Dir + "/menu_paw.png";
+    const string PinkPath = Dir + "/menu_bg_gradient_pink.png";
 
     const int PawCount = 10;
 
@@ -26,6 +27,7 @@ public static class MenuBackdropBuilder
         var gradient = EnsureTexture(GradientPath, MakeGradient, true, false);
         var checker = EnsureTexture(CheckerPath, MakeChecker, false, true);
         var paw = EnsureTexture(PawPath, MakePaw, true, false);
+        EnsureTexture(PinkPath, MakeGradientPink, true, false);
 
         GameObject root = PrefabUtility.LoadPrefabContents(MainMenuPrefabBuilder.PrefabPath);
         try
@@ -70,6 +72,46 @@ public static class MenuBackdropBuilder
                     img.raycastTarget = false;
                     go.AddComponent<FloatingPaw>();
                 }
+                changed = true;
+            }
+
+            if (root.transform.Find("Gradient_Pink") == null)
+            {
+                var rt = NewStretched("Gradient_Pink", root.transform);
+                Transform b = root.transform.Find("Background");
+                rt.SetSiblingIndex(b != null ? b.GetSiblingIndex() + 1 : 0);
+                var img = rt.gameObject.AddComponent<Image>();
+                img.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PinkPath);
+                img.type = Image.Type.Simple;
+                img.color = new Color(1f, 1f, 1f, 0f);
+                img.raycastTarget = false;
+                rt.gameObject.AddComponent<MenuColorBreath>();
+                changed = true;
+            }
+
+            if (root.transform.Find("PeekingCat") == null)
+            {
+                var go = new GameObject("PeekingCat", typeof(RectTransform));
+                go.transform.SetParent(root.transform, false);
+                Transform paws = root.transform.Find("Paws");
+                go.transform.SetSiblingIndex(paws != null ? paws.GetSiblingIndex() + 1 : 1);
+                var rt = (RectTransform)go.transform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(380f, 380f);
+                var img = go.AddComponent<Image>();
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                img.enabled = false;
+                var peek = go.AddComponent<PeekingCat>();
+
+                var guids = AssetDatabase.FindAssets("t:CatDefinition");
+                var so = new SerializedObject(peek);
+                var arr = so.FindProperty("cats");
+                arr.arraySize = guids.Length;
+                for (int i = 0; i < guids.Length; i++)
+                    arr.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<CatDefinition>(AssetDatabase.GUIDToAssetPath(guids[i]));
+                so.ApplyModifiedPropertiesWithoutUndo();
                 changed = true;
             }
 
@@ -144,6 +186,21 @@ public static class MenuBackdropBuilder
         for (int y = 0; y < H; y++)
         {
             Color c = Color.Lerp(bottom, top, y / (H - 1f)); // y=0 adalah bawah
+            for (int x = 0; x < W; x++) tex.SetPixel(x, y, c);
+        }
+        tex.Apply();
+        return tex;
+    }
+
+    // Gradasi pink yang dipadukan perlahan di atas gradasi oranye.
+    static Texture2D MakeGradientPink()
+    {
+        const int W = 4, H = 256;
+        var tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+        Color top = new Color32(255, 150, 160, 255), bottom = new Color32(255, 96, 150, 255);
+        for (int y = 0; y < H; y++)
+        {
+            Color c = Color.Lerp(bottom, top, y / (H - 1f));
             for (int x = 0; x < W; x++) tex.SetPixel(x, y, c);
         }
         tex.Apply();
