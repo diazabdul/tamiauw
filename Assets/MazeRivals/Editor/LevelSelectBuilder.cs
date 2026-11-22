@@ -183,9 +183,10 @@ public static class LevelSelectBuilder
                 if (string.IsNullOrEmpty(scenePath)) scenePath = LevelBuilderUtil.Folder + "/" + level.levelName + ".unity";
                 if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null) { Debug.LogWarning("Lewati " + level.name + ": scene " + scenePath + " tidak ada."); continue; }
 
+                string assetName = level.name;   // disimpan sekarang: objek level bisa dilepas Unity saat scene dibuka
                 EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-                string png = ThumbDir + "/thumb_" + level.name.Replace(' ', '_').ToLowerInvariant() + ".png";
-                if (!Shoot(png)) { Debug.LogWarning("Lewati " + level.name + ": papan (MejaPivot) tidak ditemukan."); continue; }
+                string png = ThumbDir + "/thumb_" + assetName.Replace(' ', '_').ToLowerInvariant() + ".png";
+                if (!Shoot(png)) { Debug.LogWarning("Lewati " + assetName + ": papan (MejaPivot) tidak ditemukan."); continue; }
 
                 AssetDatabase.ImportAsset(png, ImportAssetOptions.ForceUpdate);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(png);
