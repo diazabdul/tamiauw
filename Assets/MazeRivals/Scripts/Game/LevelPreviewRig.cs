@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Pembingkaian kamera 2.5D untuk foto dan rekaman preview papan (dipakai builder thumbnail dan perekam preview).
 public static class LevelPreviewRig
 {
-    public const float Pitch = 50f;   // derajat di atas horizon (90 = lurus dari atas)
+    public const float Pitch = 40f;   // derajat di atas horizon (90 = lurus dari atas)
 
     // Mengatur kamera ortografis supaya seluruh papan (anak MejaPivot) pas di bingkai. False kalau papan tidak punya renderer.
     public static bool Frame(Camera cam, Transform pivot, float aspect, float pitch = Pitch)
@@ -24,7 +25,7 @@ public static class LevelPreviewRig
         if (!any) return false;
 
         float rad = pitch * Mathf.Deg2Rad;
-        Vector3 dir = pivot.TransformDirection(new Vector3(0f, -Mathf.Sin(rad), Mathf.Cos(rad)));   // melihat dari sisi depan papan
+        Vector3 dir = pivot.TransformDirection(new Vector3(0f, -Mathf.Sin(rad), -Mathf.Cos(rad)));   // melihat dari sisi +Z papan ke arah -Z (sisi pemain)
         Vector3 center = pivot.TransformPoint(local.center);
 
         cam.orthographic = true;
@@ -47,5 +48,28 @@ public static class LevelPreviewRig
         float halfW = (maxX - minX) * 0.5f * 1.06f, halfH = (maxY - minY) * 0.5f * 1.06f;
         cam.orthographicSize = Mathf.Max(halfH, halfW / aspect);
         return true;
+    }
+
+    // Mematikan sementara semua renderer di luar papan (meja dapur, rak, latar) supaya tidak menghalangi kamera.
+    // Partikel dan bola tetap tampil. Kembalikan dengan Restore.
+    public static List<Renderer> Isolate(Transform pivot)
+    {
+        var hidden = new List<Renderer>();
+        foreach (var r in Object.FindObjectsOfType<Renderer>())
+        {
+            if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+            if (r.transform.IsChildOf(pivot)) continue;
+            if (r is ParticleSystemRenderer || r is TrailRenderer) continue;
+            if (r.GetComponentInParent<BallController>() != null) continue;
+            r.enabled = false;
+            hidden.Add(r);
+        }
+        return hidden;
+    }
+
+    public static void Restore(List<Renderer> hidden)
+    {
+        if (hidden == null) return;
+        foreach (var r in hidden) if (r != null) r.enabled = true;
     }
 }

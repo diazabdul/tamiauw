@@ -57,6 +57,7 @@ public class LevelPreviewRecorder : MonoBehaviour
         cam.backgroundColor = new Color32(255, 230, 194, 255);
         cam.allowHDR = false;
         cam.allowMSAA = false;
+        LevelPreviewRig.Isolate(pivot);   // Play akan berhenti setelah ini, jadi tidak perlu dipulihkan
         if (!LevelPreviewRig.Frame(cam, pivot, (float)job.width / job.height)) { Destroy(camGo); Fail("Papan tidak punya renderer."); yield break; }
 
         var rt = new RenderTexture(job.width, job.height, 24, RenderTextureFormat.ARGB32);

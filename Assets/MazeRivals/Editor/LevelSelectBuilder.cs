@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEditor;
@@ -222,6 +223,7 @@ public static class LevelSelectBuilder
         Transform pivot = pivotGo.transform;
 
         var camGo = new GameObject("ThumbCam");
+        List<Renderer> hidden = null;
         try
         {
             var cam = camGo.AddComponent<Camera>();
@@ -229,6 +231,7 @@ public static class LevelSelectBuilder
             cam.backgroundColor = new Color32(255, 230, 194, 255);
             cam.allowHDR = false;
             cam.allowMSAA = false;
+            hidden = LevelPreviewRig.Isolate(pivot);
             if (!LevelPreviewRig.Frame(cam, pivot, (float)ThumbW / ThumbH)) return false;
 
             var rt = new RenderTexture(ThumbW, ThumbH, 24, RenderTextureFormat.ARGB32);
@@ -244,7 +247,7 @@ public static class LevelSelectBuilder
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
         }
-        finally { Object.DestroyImmediate(camGo); }
+        finally { LevelPreviewRig.Restore(hidden); Object.DestroyImmediate(camGo); }
         return true;
     }
 }
