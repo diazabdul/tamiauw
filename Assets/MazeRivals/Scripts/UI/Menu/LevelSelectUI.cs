@@ -11,6 +11,7 @@ public class LevelSelectUI : MenuScreenBase
     [SerializeField] LevelCardUI cardTemplate;
 
     [Header("Panel info (level terpilih)")]
+    [SerializeField] LevelPreviewPlayer preview;
     [SerializeField] TMP_Text detailName;
     [SerializeField] TMP_Text detailDescription;
     [SerializeField] TMP_Text detailStats;
@@ -35,6 +36,7 @@ public class LevelSelectUI : MenuScreenBase
         if (_list.Index < 0 || _list.Index >= _cards.Count) return;
         LevelData level = _cards[_list.Index].Level;
         if (level == null) return;
+        if (preview != null) preview.Show(level);
 
         float duration = level.roundDuration > 0f ? level.roundDuration : (Loader != null ? Loader.Config.roundDuration : 60f);
         string best = LevelRecords.TryGet(level.levelName, out float t) ? LevelDisplay.FormatTime(t) : "--";

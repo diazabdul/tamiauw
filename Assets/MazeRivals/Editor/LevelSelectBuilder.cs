@@ -221,43 +221,15 @@ public static class LevelSelectBuilder
         if (pivotGo == null) return false;
         Transform pivot = pivotGo.transform;
 
-        bool any = false;
-        Bounds local = new Bounds();
-        foreach (var r in pivot.GetComponentsInChildren<Renderer>())
-        {
-            if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer) continue;
-            Bounds b = r.bounds;
-            for (int i = 0; i < 8; i++)
-            {
-                Vector3 c = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                Vector3 p = pivot.InverseTransformPoint(c);
-                if (!any) { local = new Bounds(p, Vector3.zero); any = true; } else local.Encapsulate(p);
-            }
-        }
-        if (!any) return false;
-
         var camGo = new GameObject("ThumbCam");
         try
         {
             var cam = camGo.AddComponent<Camera>();
-            cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color32(255, 230, 194, 255);
-            cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 200f;
             cam.allowHDR = false;
             cam.allowMSAA = false;
-
-            Vector3 up = pivot.up;
-            Vector3 center = pivot.TransformPoint(local.center);
-            camGo.transform.position = center + up * 60f;
-            camGo.transform.rotation = Quaternion.LookRotation(-up, pivot.forward);
-
-            // lebar kamera mengikuti sumbu X pivot, tinggi mengikuti sumbu Z pivot, plus sedikit bingkai
-            float halfW = local.extents.x * 1.08f, halfH = local.extents.z * 1.08f;
-            float aspect = (float)ThumbW / ThumbH;
-            cam.orthographicSize = Mathf.Max(halfH, halfW / aspect);
-            cam.aspect = aspect;
+            if (!LevelPreviewRig.Frame(cam, pivot, (float)ThumbW / ThumbH)) return false;
 
             var rt = new RenderTexture(ThumbW, ThumbH, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;
