@@ -17,11 +17,12 @@ public class DeviceHintText : MonoBehaviour
 
     void OnEnable()
     {
+        InputProvider.DevicesChanged += Refresh;
         _hasState = false;
         Refresh();
     }
 
-    void Update() => Refresh();
+    void OnDisable() => InputProvider.DevicesChanged -= Refresh;
 
     void Refresh()
     {

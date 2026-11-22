@@ -1,7 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Petunjuk kontrol di menu yang otomatis berganti mengikuti perangkat Player 1 (InputProvider.GetDevice):
+// Petunjuk kontrol di menu yang otomatis berganti mengikuti perangkat Player 1 (InputProvider.GetDevice),
+// diperbarui lewat event InputProvider.DevicesChanged (bukan tiap frame):
 // keyboard/mouse atau controller Arduino. Pasang di induk kedua petunjuk, lalu isi dua objek petunjuk.
 public class DeviceHint : MonoBehaviour
 {
@@ -22,11 +23,12 @@ public class DeviceHint : MonoBehaviour
 
     void OnEnable()
     {
+        InputProvider.DevicesChanged += Refresh;
         _hasState = false;
         Refresh();
     }
 
-    void Update() => Refresh();
+    void OnDisable() => InputProvider.DevicesChanged -= Refresh;
 
     void Refresh()
     {
