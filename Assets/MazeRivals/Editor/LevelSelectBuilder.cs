@@ -175,12 +175,17 @@ public static class LevelSelectBuilder
                 var level = AssetDatabase.LoadAssetAtPath<LevelData>(assetPath);
                 if (level == null || level.hiddenInMenu || level.isTutorial) continue;
 
-                string scenePath = LevelBuilderUtil.Folder + "/" + level.levelName + ".unity";
-                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null) { Debug.LogWarning("Lewati " + level.levelName + ": scene " + scenePath + " tidak ada."); continue; }
+                // Scene diambil dari referensi di LevelData (bukan dari nama level), supaya benar walau nama salah/kembar.
+                string scenePath = "";
+                var sceneProp = new SerializedObject(level).FindProperty("scene");
+                var sceneAsset = sceneProp != null ? sceneProp.FindPropertyRelative("asset") : null;
+                if (sceneAsset != null && sceneAsset.objectReferenceValue != null) scenePath = AssetDatabase.GetAssetPath(sceneAsset.objectReferenceValue);
+                if (string.IsNullOrEmpty(scenePath)) scenePath = LevelBuilderUtil.Folder + "/" + level.levelName + ".unity";
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null) { Debug.LogWarning("Lewati " + level.name + ": scene " + scenePath + " tidak ada."); continue; }
 
                 EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-                string png = ThumbDir + "/thumb_" + level.levelName.Replace(' ', '_').ToLowerInvariant() + ".png";
-                if (!Shoot(png)) { Debug.LogWarning("Lewati " + level.levelName + ": papan (MejaPivot) tidak ditemukan."); continue; }
+                string png = ThumbDir + "/thumb_" + level.name.Replace(' ', '_').ToLowerInvariant() + ".png";
+                if (!Shoot(png)) { Debug.LogWarning("Lewati " + level.name + ": papan (MejaPivot) tidak ditemukan."); continue; }
 
                 AssetDatabase.ImportAsset(png, ImportAssetOptions.ForceUpdate);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(png);
