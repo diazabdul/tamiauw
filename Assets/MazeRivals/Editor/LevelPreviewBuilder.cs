@@ -38,10 +38,13 @@ public static class LevelPreviewBuilder
     {
         if (EditorApplication.isPlaying || EditorApplication.isCompiling) { Debug.LogWarning("Hentikan Play Mode / tunggu compile dulu."); return; }
 
+        // Hanya level yang terdaftar di LevelRegistry (level lama seperti Meja Dapur tidak ikut).
         var files = new List<string>();
-        foreach (string guid in AssetDatabase.FindAssets("t:LevelData"))
+        var registry = AssetDatabase.LoadAssetAtPath<LevelRegistry>("Assets/MazeRivals/Config/Level Data/LevelRegistry.asset");
+        if (registry == null) { Debug.LogWarning("LevelRegistry tidak ditemukan."); return; }
+        for (int i = 0; i < registry.Count; i++)
         {
-            var level = AssetDatabase.LoadAssetAtPath<LevelData>(AssetDatabase.GUIDToAssetPath(guid));
+            var level = registry.GetLevel(i);
             if (level == null || level.hiddenInMenu || level.isTutorial) continue;
             var sceneAsset = new SerializedObject(level).FindProperty("scene")?.FindPropertyRelative("asset");
             if (sceneAsset == null || sceneAsset.objectReferenceValue == null) continue;
