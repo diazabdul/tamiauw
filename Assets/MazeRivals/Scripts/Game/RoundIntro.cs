@@ -88,7 +88,7 @@ public class RoundIntro : MonoBehaviour
         for (int i = 0; i < nums.Length; i++)
         {
             Sfx.Play(SfxId.RoundTick, 1f, 1f + i * 0.12f);
-            yield return CountPop(nums[i], i == 2 ? Gold : Mint, 1.0f, CountStep);
+            yield return CountPop(nums[i], i == 2 ? Gold : Cream, 1.0f, CountStep);
         }
 
         // GO: kontrol dibuka di sini
