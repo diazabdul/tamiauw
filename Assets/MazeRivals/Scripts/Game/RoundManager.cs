@@ -107,6 +107,7 @@ public class RoundManager : MonoBehaviour
 
         // Bind zones
         BindZones();
+        StartPad.Ensure(surface, _ballStartPlane);   // penanda titik start bola
 
         // Show ball, lalu hubungkan ke dunia 2D level ini
         ballController.gameObject.SetActive(true);
