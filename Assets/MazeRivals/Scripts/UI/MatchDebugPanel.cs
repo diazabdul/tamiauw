@@ -49,6 +49,10 @@ public class MatchDebugPanel : MonoBehaviour
         if (GUILayout.Button("A menang ronde")) _rm.DebugForceRoundWin(true);
         if (GUILayout.Button("B menang ronde")) _rm.DebugForceRoundWin(false);
         GUILayout.EndHorizontal();
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("Selebrasi ronde")) _rm.DebugPreviewCelebration(false);
+        if (GUILayout.Button("Selebrasi match")) _rm.DebugPreviewCelebration(true);
+        GUILayout.EndHorizontal();
 
         GUILayout.Space(6);
         GUILayout.Label("Lompat ke kondisi (ronde terakhir baru selesai)");

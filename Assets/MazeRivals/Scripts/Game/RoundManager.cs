@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd, Paused, Intro }
+public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd, Paused, Intro, Celebration }
 
 public class RoundManager : MonoBehaviour
 {
@@ -79,6 +79,8 @@ public class RoundManager : MonoBehaviour
     string _recordKey;
     LevelData _levelData;
     RoundIntro _intro;
+    RoundCelebration _celebration;
+    bool _roundWinnerIsA;
 
     public void OnLevelLoaded(LevelData level)
     {
@@ -513,6 +515,7 @@ public class RoundManager : MonoBehaviour
         float elapsed = _roundDuration - _timer;
         bool ballIsPlayerA = !_playerAIsTable;
         scoreManager.AddWin(ballIsPlayerA);
+        _roundWinnerIsA = ballIsPlayerA;
         scoreManager.RecordFinishTime(ballIsPlayerA, elapsed);
         LevelRecords.Submit(_recordKey, elapsed);
 
@@ -541,6 +544,7 @@ public class RoundManager : MonoBehaviour
         {
             bool tableIsPlayerA = _playerAIsTable;
             scoreManager.AddWin(tableIsPlayerA);
+            _roundWinnerIsA = tableIsPlayerA;
 
             string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
             Debug.Log("NYAWA HABIS! " + winner + " (TABLE) menang ronde " + _currentRound);
@@ -568,6 +572,7 @@ public class RoundManager : MonoBehaviour
     {
         bool tableIsPlayerA = _playerAIsTable;
         scoreManager.AddWin(tableIsPlayerA);
+        _roundWinnerIsA = tableIsPlayerA;
 
         string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
         Debug.Log("WAKTU HABIS! " + winner + " (TABLE) menang ronde " + _currentRound);
@@ -588,7 +593,35 @@ public class RoundManager : MonoBehaviour
         MatchDecision decision = MatchRules.Evaluate(scoreManager.ScoreA, scoreManager.ScoreB, _currentRound,
             config.roundsPerMatch, config.deucePairs, scoreManager.TotalFinishTimeA, scoreManager.TotalFinishTimeB);
         PlayRoundEndSound(decision);
-        ContinueOrEnd(decision);
+
+        // Seri penuh: langsung ke hasil tanpa selebrasi.
+        if (decision.outcome == MatchOutcome.Draw) { ContinueOrEnd(decision); return; }
+
+        // Selebrasi dulu (singkat tiap ronde, panjang di akhir match), baru layar peran / hasil.
+        _state = GameState.Celebration;
+        bool winnerIsA = decision.Over ? decision.outcome == MatchOutcome.WinA : _roundWinnerIsA;
+        RunCelebration(decision.Over, winnerIsA, () =>
+        {
+            SetGameFrozen(true);
+            ContinueOrEnd(decision);
+        });
+    }
+
+    void RunCelebration(bool matchEnd, bool winnerIsA, System.Action onDone)
+    {
+        GameSceneLoader loader = GameSceneLoader.Instance;
+        MatchSetup match = loader != null ? loader.Match : null;
+        PlayerSlot slot = match != null ? match.Get(winnerIsA) : null;
+
+        var info = new RoundCelebration.Info
+        {
+            matchEnd = matchEnd,
+            winnerIsBallCat = winnerIsA == !_playerAIsTable,   // pemenang sedang menjadi bola?
+            winnerName = slot != null && !string.IsNullOrWhiteSpace(slot.nickname) ? slot.nickname : (winnerIsA ? "Player A" : "Player B"),
+            accent = slot != null && slot.cat != null ? slot.cat.accentColor : Color.white
+        };
+        if (_celebration == null) _celebration = gameObject.AddComponent<RoundCelebration>();
+        _celebration.Run(info, () => ConfirmPressed(), SetTimeScale, onDone);
     }
 
     // Layar hasil match kalau sudah selesai; kalau belum, tukar peran dan tampilkan layar peran ronde berikutnya.
@@ -642,6 +675,12 @@ public class RoundManager : MonoBehaviour
         bool aIsBall = !_playerAIsTable;
         if (playerAWins == aIsBall) OnBallFinish();
         else OnTimeUp();
+    }
+
+    // Pratinjau selebrasi tanpa mengubah alur match.
+    public void DebugPreviewCelebration(bool matchEnd)
+    {
+        RunCelebration(matchEnd, true, () => SetTimeScale(1f));
     }
 
     // Lewati layar peran (anggap kedua pemain siap).
