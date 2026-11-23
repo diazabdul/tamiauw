@@ -423,6 +423,21 @@ public class RoundIntro : MonoBehaviour
     {
         if (_canvas != null) return;
 
+        // Tampilan dari prefab (Resources/UI/RoundIntro) supaya font dan gaya bisa diedit di Unity. Kalau belum dibuat, dibangun lewat kode.
+        var prefab = Resources.Load<RoundIntroUI>("UI/RoundIntro");
+        if (prefab != null)
+        {
+            var inst = Instantiate(prefab, transform);
+            inst.name = "IntroCanvas";
+            _canvas = inst.GetComponent<Canvas>();
+            _count = inst.Count;
+            _bannerRt = inst.Banner;
+            _bannerGroup = inst.BannerGroup;
+            _title = inst.Title;
+            _sub = inst.Sub;
+            return;
+        }
+
         TMP_FontAsset font = null;
         foreach (var t in FindObjectsOfType<TMP_Text>(true))
             if (t != null && t.font != null) { font = t.font; break; }
