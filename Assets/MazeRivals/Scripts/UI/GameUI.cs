@@ -427,10 +427,11 @@ public class GameUI : MonoBehaviour
     // Layar penuh: Swap Roles dan Match Results
     // ================================================================
 
-    public void ShowSwapScreen(bool firstRound, int round, int totalRounds, bool playerAIsTable, PlayerSlot playerA, PlayerSlot playerB)
+    public void ShowSwapScreen(bool firstRound, int round, int totalRounds, bool playerAIsTable, PlayerSlot playerA, PlayerSlot playerB,
+                               string levelName = null, int scoreA = 0, int scoreB = 0)
     {
         if (matchResultsScreen != null) matchResultsScreen.Hide();
-        if (swapScreen != null) swapScreen.Show(firstRound, round, totalRounds, playerAIsTable, playerA, playerB);
+        if (swapScreen != null) swapScreen.Show(firstRound, round, totalRounds, playerAIsTable, playerA, playerB, levelName, scoreA, scoreB);
     }
 
     public void ShowMatchResults(PlayerSlot playerA, PlayerSlot playerB, int scoreA, int scoreB,
@@ -442,6 +443,9 @@ public class GameUI : MonoBehaviour
     }
 
     public PauseMenuUI PauseMenu => pauseMenu;
+
+    // Dipanggil tiap frame di layar peran. True kalau kedua pemain sudah siap.
+    public bool TickSwapScreen(IMenuInput inputA, IMenuInput inputB) => swapScreen != null ? swapScreen.Tick(inputA, inputB) : true;
 
     public void HideAll()
     {

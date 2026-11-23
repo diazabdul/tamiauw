@@ -229,7 +229,8 @@ public class RoundManager : MonoBehaviour
 
         _swapSoundTimer = _currentRound == 0 ? -1f : SwapSoundDelay;
         gameUI.ShowSwapScreen(_currentRound == 0, _currentRound + 1, config.roundsPerMatch, _playerAIsTable,
-            match != null ? match.A : null, match != null ? match.B : null);
+            match != null ? match.A : null, match != null ? match.B : null,
+            _levelData != null ? _levelData.levelName : null, scoreManager.ScoreA, scoreManager.ScoreB);
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
     }
 
@@ -408,7 +409,9 @@ public class RoundManager : MonoBehaviour
                     if (_swapSoundTimer <= 0f) Sfx.Play(SfxId.RoundSwap);
                 }
 
-                if (Input.GetKeyDown(KeyCode.Space) || ConfirmPressed())
+                // Tiap pemain menekan tombolnya sendiri; layar menutup setelah keduanya siap.
+                if (gameUI.TickSwapScreen(inputProvider != null ? inputProvider.MenuA : null,
+                                          inputProvider != null ? inputProvider.MenuB : null))
                     StartRound();
                 break;
 
