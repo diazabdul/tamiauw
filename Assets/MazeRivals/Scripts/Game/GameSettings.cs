@@ -70,6 +70,14 @@ public static class GameSettings
     public static bool TutorialSeen(int part) => PlayerPrefs.GetInt(P + "tutorial" + part, 0) == 1;
     public static void SetTutorialSeen(int part) { PlayerPrefs.SetInt(P + "tutorial" + part, 1); PlayerPrefs.Save(); }
 
+    // Alat dev untuk demo: kembalikan semua tutorial ke kondisi "belum pernah dilihat".
+    public static void ResetTutorials()
+    {
+        for (int part = 1; part <= 9; part++) PlayerPrefs.DeleteKey(P + "tutorial" + part);
+        PlayerPrefs.DeleteKey(P + "howto");
+        PlayerPrefs.Save();
+    }
+
     public static void ResetAll()
     {
         foreach (var k in new[] { "nameA", "nameB", "sensA", "sensB", "fullscreen" })

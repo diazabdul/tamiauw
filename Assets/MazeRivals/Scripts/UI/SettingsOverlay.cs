@@ -32,7 +32,7 @@ public class SettingsOverlay : MonoBehaviour
         _inst.Show(onClose);
     }
 
-    public enum Field { NameA, SensA, NameB, SensB, Music, Sfx, Master, Fullscreen, Reset, Back }
+    public enum Field { NameA, SensA, NameB, SensB, Music, Sfx, Master, Fullscreen, Reset, Back, ResetTutorial }  // ResetTutorial di akhir agar indeks enum di prefab lama tidak bergeser
 
     [Serializable]
     public class Row
@@ -134,9 +134,33 @@ public class SettingsOverlay : MonoBehaviour
             case Field.Fullscreen: GameSettings.Fullscreen = !GameSettings.Fullscreen; return true;
             case Field.Reset: GameSettings.ResetAll(); GameSettings.ApplyDisplay(); return true;
             case Field.Back: Close(); return true;
+            case Field.ResetTutorial: GameSettings.ResetTutorials(); FlashResetTutorial(); return true;
             default: return false;
         }
     }
+
+    // Umpan balik singkat di tombol Reset Tutorial (DEV).
+    Coroutine _flash;
+    void FlashResetTutorial()
+    {
+        if (_flash != null) StopCoroutine(_flash);
+        _flash = StartCoroutine(FlashRoutine());
+    }
+
+    System.Collections.IEnumerator FlashRoutine()
+    {
+        TMP_Text label = null;
+        foreach (var r in rows)
+            if (r.field == Field.ResetTutorial && r.highlight != null) label = r.highlight.GetComponentInChildren<TMP_Text>(true);
+        if (label == null) yield break;
+        string original = ResetTutorialLabel;
+        label.text = "TUTORIAL RESET!";
+        yield return new WaitForSecondsRealtime(1.5f);
+        label.text = original;
+        _flash = null;
+    }
+
+    const string ResetTutorialLabel = "RESET TUTORIAL (DEV)";
 
     static float Bus(SoundBus b) => AudioManager.Instance != null ? AudioManager.Instance.GetBusVolume(b) : 1f;
     static float Master() => AudioManager.Instance != null ? AudioManager.Instance.MasterVolume : 1f;
