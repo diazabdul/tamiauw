@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Level_0
   m_EditorClassIdentifier: 
   levelName: Tutorial
+  thumbnail: {fileID: 0}
   scene:
     asset: {fileID: 102900000, guid: 18ff723c8b342274ca9ef96e177d4795, type: 3}
     guid: 18ff723c8b342274ca9ef96e177d4795

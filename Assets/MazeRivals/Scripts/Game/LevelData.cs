@@ -10,6 +10,9 @@ public class LevelData : ScriptableObject
     public string levelName = "Level";
     [Tooltip("Thumbnail di Level Select. Diisi otomatis oleh Tools > Maze Rivals > Level > Ambil Thumbnail Level.")]
     public Sprite thumbnail;
+    [Tooltip("Rekaman loop pendek papan (2.5D) untuk preview di Level Select. Diisi oleh Tools > Maze Rivals > Level > Rekam Preview.")]
+    public Sprite[] previewFrames;
+    public float previewFps = 12f;
     public SceneReference scene;
 
     [Tooltip("Ambience latar selama level dimainkan.")]

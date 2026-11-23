@@ -148,7 +148,8 @@ public class GameUI : MonoBehaviour
 
     public void UpdateRound(int current, int total)
     {
-        SetText(roundText, "ROUND " + current + "/" + total);
+        // Ronde setelah ronde reguler adalah DEUCE.
+        SetText(roundText, current > total ? "DEUCE " + (current - total) : "ROUND " + current + "/" + total);
     }
 
     public void UpdateTimer(float seconds)
@@ -427,24 +428,53 @@ public class GameUI : MonoBehaviour
     // Layar penuh: Swap Roles dan Match Results
     // ================================================================
 
-    public void ShowSwapScreen(bool firstRound, int round, int totalRounds, bool playerAIsTable, PlayerSlot playerA, PlayerSlot playerB)
+    public void ShowSwapScreen(bool firstRound, int round, int totalRounds, bool playerAIsTable, PlayerSlot playerA, PlayerSlot playerB,
+                               string levelName = null, int scoreA = 0, int scoreB = 0, int deuceRound = 0, int deuceTotal = 0)
     {
         if (matchResultsScreen != null) matchResultsScreen.Hide();
-        if (swapScreen != null) swapScreen.Show(firstRound, round, totalRounds, playerAIsTable, playerA, playerB);
+        if (swapScreen != null) swapScreen.Show(firstRound, round, totalRounds, playerAIsTable, playerA, playerB, levelName, scoreA, scoreB, deuceRound, deuceTotal);
     }
 
     public void ShowMatchResults(PlayerSlot playerA, PlayerSlot playerB, int scoreA, int scoreB,
-        float bestFinishA, float bestFinishB, bool? playerAWon)
+        float bestFinishA, float bestFinishB, bool? playerAWon, MatchReason reason = MatchReason.None)
     {
         if (swapScreen != null) swapScreen.Hide();
         if (matchResultsScreen != null)
-            matchResultsScreen.Show(playerA, playerB, scoreA, scoreB, bestFinishA, bestFinishB, playerAWon);
+            matchResultsScreen.Show(playerA, playerB, scoreA, scoreB, bestFinishA, bestFinishB, playerAWon, reason);
     }
 
     public PauseMenuUI PauseMenu => pauseMenu;
 
+    // Memudarkan seluruh HUD (selain layar penuh dan menu jeda), dipakai saat selebrasi. 1 = tampil penuh.
+    readonly System.Collections.Generic.Dictionary<Transform, CanvasGroup> _hudGroups = new System.Collections.Generic.Dictionary<Transform, CanvasGroup>();
+
+    public void SetHudAlpha(float alpha)
+    {
+        foreach (Transform child in transform)
+        {
+            if (IsScreen(child.gameObject)) continue;
+            if (!_hudGroups.TryGetValue(child, out CanvasGroup g) || g == null)
+            {
+                g = child.GetComponent<CanvasGroup>();
+                if (g == null) g = child.gameObject.AddComponent<CanvasGroup>();
+                _hudGroups[child] = g;
+            }
+            g.alpha = alpha;
+        }
+    }
+
+    bool IsScreen(GameObject go) =>
+        (swapScreen != null && go == swapScreen.gameObject) ||
+        (matchResultsScreen != null && go == matchResultsScreen.gameObject) ||
+        (pauseMenu != null && go == pauseMenu.gameObject) ||
+        (dimOverlay != null && go == dimOverlay.gameObject);
+
+    // Dipanggil tiap frame di layar peran. True kalau kedua pemain sudah siap.
+    public bool TickSwapScreen(IMenuInput inputA, IMenuInput inputB) => swapScreen != null ? swapScreen.Tick(inputA, inputB) : true;
+
     public void HideAll()
     {
+        SetHudAlpha(1f);
         if (pauseMenu != null) pauseMenu.Close();
         if (swapScreen != null) swapScreen.Hide();
         if (matchResultsScreen != null) matchResultsScreen.Hide();

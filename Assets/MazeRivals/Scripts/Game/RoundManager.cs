@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd, Paused, Intro }
+public enum GameState { Idle, WaitingToStart, Playing, SwapScreen, MatchEnd, Paused, Intro, Celebration }
 
 public class RoundManager : MonoBehaviour
 {
@@ -79,6 +79,8 @@ public class RoundManager : MonoBehaviour
     string _recordKey;
     LevelData _levelData;
     RoundIntro _intro;
+    RoundCelebration _celebration;
+    bool _roundWinnerIsA;
 
     public void OnLevelLoaded(LevelData level)
     {
@@ -107,6 +109,7 @@ public class RoundManager : MonoBehaviour
 
         // Bind zones
         BindZones();
+        StartPad.Ensure(surface, _ballStartPlane);   // penanda titik start bola
 
         // Show ball, lalu hubungkan ke dunia 2D level ini
         ballController.gameObject.SetActive(true);
@@ -229,7 +232,9 @@ public class RoundManager : MonoBehaviour
 
         _swapSoundTimer = _currentRound == 0 ? -1f : SwapSoundDelay;
         gameUI.ShowSwapScreen(_currentRound == 0, _currentRound + 1, config.roundsPerMatch, _playerAIsTable,
-            match != null ? match.A : null, match != null ? match.B : null);
+            match != null ? match.A : null, match != null ? match.B : null,
+            _levelData != null ? _levelData.levelName : null, scoreManager.ScoreA, scoreManager.ScoreB,
+            MatchRules.DeuceNumber(_currentRound + 1, config.roundsPerMatch), config.deucePairs * 2);
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
     }
 
@@ -408,7 +413,9 @@ public class RoundManager : MonoBehaviour
                     if (_swapSoundTimer <= 0f) Sfx.Play(SfxId.RoundSwap);
                 }
 
-                if (Input.GetKeyDown(KeyCode.Space) || ConfirmPressed())
+                // Tiap pemain menekan tombolnya sendiri; layar menutup setelah keduanya siap.
+                if (gameUI.TickSwapScreen(inputProvider != null ? inputProvider.MenuA : null,
+                                          inputProvider != null ? inputProvider.MenuB : null))
                     StartRound();
                 break;
 
@@ -473,14 +480,13 @@ public class RoundManager : MonoBehaviour
 
     // Jingle hasil ronde (atau match di ronde terakhir). Bola menang: jingle menunggu suara finish selesai.
     // Dua pemain berbagi layar, jadi: bola finish = menang, meja menang = jingle lucu "kalah".
-    void PlayRoundEndSound()
+    void PlayRoundEndSound(MatchDecision decision)
     {
         float delay = _roundBallWon ? 0.9f : 0.2f;
 
-        if (_currentRound >= config.roundsPerMatch)
+        if (decision.Over)
         {
-            bool? playerAWon = scoreManager.PlayerAWon();
-            Sfx.Play(playerAWon == null ? SfxId.MatchDraw : SfxId.MatchWin, 1f, 1f, delay);
+            Sfx.Play(decision.outcome == MatchOutcome.Draw ? SfxId.MatchDraw : SfxId.MatchWin, 1f, 1f, delay);
             Sfx.DuckMusic(0.3f, 3.5f);
             return;
         }
@@ -509,6 +515,7 @@ public class RoundManager : MonoBehaviour
         float elapsed = _roundDuration - _timer;
         bool ballIsPlayerA = !_playerAIsTable;
         scoreManager.AddWin(ballIsPlayerA);
+        _roundWinnerIsA = ballIsPlayerA;
         scoreManager.RecordFinishTime(ballIsPlayerA, elapsed);
         LevelRecords.Submit(_recordKey, elapsed);
 
@@ -537,6 +544,7 @@ public class RoundManager : MonoBehaviour
         {
             bool tableIsPlayerA = _playerAIsTable;
             scoreManager.AddWin(tableIsPlayerA);
+            _roundWinnerIsA = tableIsPlayerA;
 
             string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
             Debug.Log("NYAWA HABIS! " + winner + " (TABLE) menang ronde " + _currentRound);
@@ -564,6 +572,7 @@ public class RoundManager : MonoBehaviour
     {
         bool tableIsPlayerA = _playerAIsTable;
         scoreManager.AddWin(tableIsPlayerA);
+        _roundWinnerIsA = tableIsPlayerA;
 
         string winner = tableIsPlayerA ? "Pemain A" : "Pemain B";
         Debug.Log("WAKTU HABIS! " + winner + " (TABLE) menang ronde " + _currentRound);
@@ -579,16 +588,54 @@ public class RoundManager : MonoBehaviour
         SetGameFrozen(true);
         _tableController.ResetSkill();
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
-        PlayRoundEndSound();
 
-        if (_currentRound >= config.roundsPerMatch)
+        // Aturan menang (menang lebih awal, deuce, batas deuce) ada di MatchRules.
+        MatchDecision decision = MatchRules.Evaluate(scoreManager.ScoreA, scoreManager.ScoreB, _currentRound,
+            config.roundsPerMatch, config.deucePairs, scoreManager.TotalFinishTimeA, scoreManager.TotalFinishTimeB);
+        PlayRoundEndSound(decision);
+
+        // Seri penuh: langsung ke hasil tanpa selebrasi.
+        if (decision.outcome == MatchOutcome.Draw) { ContinueOrEnd(decision); return; }
+
+        // Selebrasi dulu (singkat tiap ronde, panjang di akhir match), baru layar peran / hasil.
+        _state = GameState.Celebration;
+        bool winnerIsA = decision.Over ? decision.outcome == MatchOutcome.WinA : _roundWinnerIsA;
+        RunCelebration(decision.Over, winnerIsA, () =>
+        {
+            SetGameFrozen(true);
+            ContinueOrEnd(decision);
+        });
+    }
+
+    void RunCelebration(bool matchEnd, bool winnerIsA, System.Action onDone)
+    {
+        GameSceneLoader loader = GameSceneLoader.Instance;
+        MatchSetup match = loader != null ? loader.Match : null;
+        PlayerSlot slot = match != null ? match.Get(winnerIsA) : null;
+
+        var info = new RoundCelebration.Info
+        {
+            matchEnd = matchEnd,
+            winnerIsBallCat = winnerIsA == !_playerAIsTable,   // pemenang sedang menjadi bola?
+            winnerName = slot != null && !string.IsNullOrWhiteSpace(slot.nickname) ? slot.nickname : (winnerIsA ? "Player A" : "Player B"),
+            scoreText = winnerIsA ? scoreManager.ScoreA + " - " + scoreManager.ScoreB : scoreManager.ScoreB + " - " + scoreManager.ScoreA,
+            accent = slot != null && slot.cat != null ? slot.cat.accentColor : Color.white
+        };
+        if (_celebration == null) _celebration = gameObject.AddComponent<RoundCelebration>();
+        _celebration.Run(info, () => ConfirmPressed(), SetTimeScale, a => gameUI.SetHudAlpha(a), onDone);
+    }
+
+    // Layar hasil match kalau sudah selesai; kalau belum, tukar peran dan tampilkan layar peran ronde berikutnya.
+    void ContinueOrEnd(MatchDecision decision)
+    {
+        if (decision.Over)
         {
             _state = GameState.MatchEnd;
             GameSceneLoader loader = GameSceneLoader.Instance;
             MatchSetup match = loader != null ? loader.Match : null;
             gameUI.ShowMatchResults(match != null ? match.A : null, match != null ? match.B : null,
                 scoreManager.ScoreA, scoreManager.ScoreB, scoreManager.BestFinishA, scoreManager.BestFinishB,
-                scoreManager.PlayerAWon());
+                decision.PlayerAWon, decision.reason);
         }
         else
         {
@@ -596,6 +643,53 @@ public class RoundManager : MonoBehaviour
             ShowSwapScreen();
         }
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // ---------------- alat uji (panel debug F9, MatchDebugPanel) ----------------
+    public GameState DebugState => _state;
+    public int DebugRoundsPlayed => _currentRound;
+    public bool DebugPlayerAIsTable => _playerAIsTable;
+    public int DebugRegulation => config.roundsPerMatch;
+    public int DebugDeucePairs => config.deucePairs;
+    public ScoreManager DebugScore => scoreManager;
+
+    // Langsung ke kondisi skor tertentu seolah ronde terakhir baru selesai: menampilkan layar hasil atau layar ronde berikutnya.
+    public void DebugApplyState(int scoreA, int scoreB, int roundsPlayed, float totalTimeA, float totalTimeB)
+    {
+        if (_tableController == null || ballController == null) return;
+        if (_intro != null) _intro.Cancel();
+        scoreManager.DebugSet(scoreA, scoreB, totalTimeA, totalTimeB);
+        _currentRound = roundsPlayed;
+        _playerAIsTable = roundsPlayed % 2 == 1;   // peran ronde yang baru selesai (ronde 1: A meja); ContinueOrEnd menukarnya
+        SetGameFrozen(true);
+        gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
+        MatchDecision d = MatchRules.Evaluate(scoreA, scoreB, roundsPlayed, config.roundsPerMatch, config.deucePairs, totalTimeA, totalTimeB);
+        _roundBallWon = true;
+        PlayRoundEndSound(d);
+        ContinueOrEnd(d);
+    }
+
+    // Menangkan ronde yang sedang berjalan untuk pemain tertentu lewat jalur asli (efek dan suara ikut jalan).
+    public void DebugForceRoundWin(bool playerAWins)
+    {
+        if (_state != GameState.Playing) return;
+        bool aIsBall = !_playerAIsTable;
+        if (playerAWins == aIsBall) OnBallFinish();
+        else OnTimeUp();
+    }
+
+    // Pratinjau selebrasi tanpa mengubah alur match.
+    public void DebugPreviewCelebration(bool matchEnd)
+    {
+        RunCelebration(matchEnd, true, () => { SetTimeScale(1f); gameUI.SetHudAlpha(1f); });
+    }
+
+    // Lewati layar peran (anggap kedua pemain siap).
+    public void DebugSkipSwapScreen()
+    {
+        if (_state == GameState.SwapScreen) StartRound();
+    }
+#endif
 
     void ResetBall()
     {

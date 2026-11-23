@@ -157,8 +157,8 @@ public static class OverlayPrefabBuilder
 
     static GameObject BuildSettings()
     {
-        var root = NewOverlayRoot("SettingsOverlay", 900, out RectTransform panel, new Vector2(1180, 1020));
-        UiKit.Text(panel, "Title", "SETTINGS", 92, UiKit.Ink, new Vector2(900, 110), new Vector2(0, 405), TextAlignmentOptions.Center, false, true);
+        var root = NewOverlayRoot("SettingsOverlay", 900, out RectTransform panel, new Vector2(1180, 1090));
+        UiKit.Text(panel, "Title", "SETTINGS", 92, UiKit.Ink, new Vector2(900, 110), new Vector2(0, 440), TextAlignmentOptions.Center, false, true);
 
         var defs = new List<RowDef>
         {
@@ -174,11 +174,12 @@ public static class OverlayPrefabBuilder
             R("Master", SettingsOverlay.Field.Master, 2, UiKit.Sky),
             R("Fullscreen", SettingsOverlay.Field.Fullscreen, 3, UiKit.Gold),
             R("Reset to default", SettingsOverlay.Field.Reset, 4, UiKit.Pink),
+            R("Reset tutorial (DEV)", SettingsOverlay.Field.ResetTutorial, 4, UiKit.Gold),
             R("Back", SettingsOverlay.Field.Back, 4, UiKit.Success),
         };
 
         var rows = new List<SettingsOverlay.Row>();
-        float y = 345f;
+        float y = 380f;
         foreach (var d in defs)
         {
             float h = d.kind == 0 ? 52f : d.kind == 4 ? 60f : 54f;
@@ -187,7 +188,7 @@ public static class OverlayPrefabBuilder
             if (row != null) rows.Add(row);
             y -= h * 0.5f + 5f;
         }
-        UiKit.Text(panel, "Hint", "Up/Down select    Left/Right change    Enter confirm    Esc back", 24, UiKit.InkSoft, new Vector2(1000, 36), new Vector2(0, -455));
+        UiKit.Text(panel, "Hint", "Up/Down select    Left/Right change    Enter confirm    Esc back", 24, UiKit.InkSoft, new Vector2(1000, 36), new Vector2(0, -490));
 
         var comp = root.AddComponent<SettingsOverlay>();
         var so = new SerializedObject(comp);

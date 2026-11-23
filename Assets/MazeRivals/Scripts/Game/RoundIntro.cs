@@ -74,7 +74,7 @@ public class RoundIntro : MonoBehaviour
         }
         else
         {
-            SetBanner(null, "ROUND " + round + " / " + totalRounds, 0f);
+            SetBanner(null, round > totalRounds ? "DEUCE " + (round - totalRounds) : "ROUND " + round + " / " + totalRounds, 0f);
             yield return Banner(0.9f);
         }
 
@@ -88,7 +88,7 @@ public class RoundIntro : MonoBehaviour
         for (int i = 0; i < nums.Length; i++)
         {
             Sfx.Play(SfxId.RoundTick, 1f, 1f + i * 0.12f);
-            yield return CountPop(nums[i], i == 2 ? Gold : Mint, 1.0f, CountStep);
+            yield return CountPop(nums[i], i == 2 ? Gold : Cream, 1.0f, CountStep);
         }
 
         // GO: kontrol dibuka di sini
@@ -332,6 +332,7 @@ public class RoundIntro : MonoBehaviour
         var go = new GameObject("DebuPamer");
         go.transform.position = center;
         var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
         main.duration = FlyInTime;
         main.loop = false;
@@ -422,6 +423,21 @@ public class RoundIntro : MonoBehaviour
     void EnsureUi()
     {
         if (_canvas != null) return;
+
+        // Tampilan dari prefab (Resources/UI/RoundIntro) supaya font dan gaya bisa diedit di Unity. Kalau belum dibuat, dibangun lewat kode.
+        var prefab = Resources.Load<RoundIntroUI>("UI/RoundIntro");
+        if (prefab != null)
+        {
+            var inst = Instantiate(prefab, transform);
+            inst.name = "IntroCanvas";
+            _canvas = inst.GetComponent<Canvas>();
+            _count = inst.Count;
+            _bannerRt = inst.Banner;
+            _bannerGroup = inst.BannerGroup;
+            _title = inst.Title;
+            _sub = inst.Sub;
+            return;
+        }
 
         TMP_FontAsset font = null;
         foreach (var t in FindObjectsOfType<TMP_Text>(true))

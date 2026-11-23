@@ -127,7 +127,7 @@ public class ControlsHintUI : MonoBehaviour
         cap.SetText(KeyName(key));
     }
 
-    static string KeyName(KeyCode key)
+    public static string KeyName(KeyCode key)
     {
         switch (key)
         {

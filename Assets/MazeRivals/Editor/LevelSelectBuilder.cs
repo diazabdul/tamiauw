@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEditor;
@@ -171,15 +172,22 @@ public static class LevelSelectBuilder
         {
             foreach (string guid in AssetDatabase.FindAssets("t:LevelData"))
             {
-                var level = AssetDatabase.LoadAssetAtPath<LevelData>(AssetDatabase.GUIDToAssetPath(guid));
+                string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+                var level = AssetDatabase.LoadAssetAtPath<LevelData>(assetPath);
                 if (level == null || level.hiddenInMenu || level.isTutorial) continue;
 
-                string scenePath = LevelBuilderUtil.Folder + "/" + level.levelName + ".unity";
-                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null) { Debug.LogWarning("Lewati " + level.levelName + ": scene " + scenePath + " tidak ada."); continue; }
+                // Scene diambil dari referensi di LevelData (bukan dari nama level), supaya benar walau nama salah/kembar.
+                string scenePath = "";
+                var sceneProp = new SerializedObject(level).FindProperty("scene");
+                var sceneAsset = sceneProp != null ? sceneProp.FindPropertyRelative("asset") : null;
+                if (sceneAsset != null && sceneAsset.objectReferenceValue != null) scenePath = AssetDatabase.GetAssetPath(sceneAsset.objectReferenceValue);
+                if (string.IsNullOrEmpty(scenePath)) scenePath = LevelBuilderUtil.Folder + "/" + level.levelName + ".unity";
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null) { Debug.LogWarning("Lewati " + level.name + ": scene " + scenePath + " tidak ada."); continue; }
 
+                string assetName = level.name;   // disimpan sekarang: objek level bisa dilepas Unity saat scene dibuka
                 EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-                string png = ThumbDir + "/thumb_" + level.levelName.Replace(' ', '_').ToLowerInvariant() + ".png";
-                if (!Shoot(png)) { Debug.LogWarning("Lewati " + level.levelName + ": papan (MejaPivot) tidak ditemukan."); continue; }
+                string png = ThumbDir + "/thumb_" + assetName.Replace(' ', '_').ToLowerInvariant() + ".png";
+                if (!Shoot(png)) { Debug.LogWarning("Lewati " + assetName + ": papan (MejaPivot) tidak ditemukan."); continue; }
 
                 AssetDatabase.ImportAsset(png, ImportAssetOptions.ForceUpdate);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(png);
@@ -191,6 +199,9 @@ public static class LevelSelectBuilder
                     imp.alphaIsTransparency = false;
                     imp.SaveAndReimport();
                 }
+                // Membuka scene bisa melepas asset dari memori, jadi muat ulang LevelData sebelum mengisinya.
+                level = AssetDatabase.LoadAssetAtPath<LevelData>(assetPath);
+                if (level == null) { Debug.LogWarning("LevelData " + assetPath + " tidak bisa dimuat ulang."); continue; }
                 level.thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(png);
                 EditorUtility.SetDirty(level);
                 done++;
@@ -211,43 +222,20 @@ public static class LevelSelectBuilder
         if (pivotGo == null) return false;
         Transform pivot = pivotGo.transform;
 
-        bool any = false;
-        Bounds local = new Bounds();
-        foreach (var r in pivot.GetComponentsInChildren<Renderer>())
-        {
-            if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer) continue;
-            Bounds b = r.bounds;
-            for (int i = 0; i < 8; i++)
-            {
-                Vector3 c = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                Vector3 p = pivot.InverseTransformPoint(c);
-                if (!any) { local = new Bounds(p, Vector3.zero); any = true; } else local.Encapsulate(p);
-            }
-        }
-        if (!any) return false;
-
         var camGo = new GameObject("ThumbCam");
+        List<Object> hidden = null;
         try
         {
             var cam = camGo.AddComponent<Camera>();
-            cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color32(255, 230, 194, 255);
-            cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 200f;
             cam.allowHDR = false;
             cam.allowMSAA = false;
-
-            Vector3 up = pivot.up;
-            Vector3 center = pivot.TransformPoint(local.center);
-            camGo.transform.position = center + up * 60f;
-            camGo.transform.rotation = Quaternion.LookRotation(-up, pivot.forward);
-
-            // lebar kamera mengikuti sumbu X pivot, tinggi mengikuti sumbu Z pivot, plus sedikit bingkai
-            float halfW = local.extents.x * 1.08f, halfH = local.extents.z * 1.08f;
+            hidden = LevelPreviewRig.HideCats();
+            Camera game = Camera.main;
             float aspect = (float)ThumbW / ThumbH;
-            cam.orthographicSize = Mathf.Max(halfH, halfW / aspect);
-            cam.aspect = aspect;
+            if (game != null) LevelPreviewRig.CopyCamera(cam, game, aspect);   // sudut pandang gameplay
+            else if (!LevelPreviewRig.Frame(cam, pivot, aspect)) return false;
 
             var rt = new RenderTexture(ThumbW, ThumbH, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;
@@ -262,7 +250,7 @@ public static class LevelSelectBuilder
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
         }
-        finally { Object.DestroyImmediate(camGo); }
+        finally { LevelPreviewRig.Restore(hidden); Object.DestroyImmediate(camGo); }
         return true;
     }
 }
