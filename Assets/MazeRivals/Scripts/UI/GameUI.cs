@@ -445,11 +445,36 @@ public class GameUI : MonoBehaviour
 
     public PauseMenuUI PauseMenu => pauseMenu;
 
+    // Memudarkan seluruh HUD (selain layar penuh dan menu jeda), dipakai saat selebrasi. 1 = tampil penuh.
+    readonly System.Collections.Generic.Dictionary<Transform, CanvasGroup> _hudGroups = new System.Collections.Generic.Dictionary<Transform, CanvasGroup>();
+
+    public void SetHudAlpha(float alpha)
+    {
+        foreach (Transform child in transform)
+        {
+            if (IsScreen(child.gameObject)) continue;
+            if (!_hudGroups.TryGetValue(child, out CanvasGroup g) || g == null)
+            {
+                g = child.GetComponent<CanvasGroup>();
+                if (g == null) g = child.gameObject.AddComponent<CanvasGroup>();
+                _hudGroups[child] = g;
+            }
+            g.alpha = alpha;
+        }
+    }
+
+    bool IsScreen(GameObject go) =>
+        (swapScreen != null && go == swapScreen.gameObject) ||
+        (matchResultsScreen != null && go == matchResultsScreen.gameObject) ||
+        (pauseMenu != null && go == pauseMenu.gameObject) ||
+        (dimOverlay != null && go == dimOverlay.gameObject);
+
     // Dipanggil tiap frame di layar peran. True kalau kedua pemain sudah siap.
     public bool TickSwapScreen(IMenuInput inputA, IMenuInput inputB) => swapScreen != null ? swapScreen.Tick(inputA, inputB) : true;
 
     public void HideAll()
     {
+        SetHudAlpha(1f);
         if (pauseMenu != null) pauseMenu.Close();
         if (swapScreen != null) swapScreen.Hide();
         if (matchResultsScreen != null) matchResultsScreen.Hide();

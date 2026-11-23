@@ -618,10 +618,11 @@ public class RoundManager : MonoBehaviour
             matchEnd = matchEnd,
             winnerIsBallCat = winnerIsA == !_playerAIsTable,   // pemenang sedang menjadi bola?
             winnerName = slot != null && !string.IsNullOrWhiteSpace(slot.nickname) ? slot.nickname : (winnerIsA ? "Player A" : "Player B"),
+            scoreText = winnerIsA ? scoreManager.ScoreA + " - " + scoreManager.ScoreB : scoreManager.ScoreB + " - " + scoreManager.ScoreA,
             accent = slot != null && slot.cat != null ? slot.cat.accentColor : Color.white
         };
         if (_celebration == null) _celebration = gameObject.AddComponent<RoundCelebration>();
-        _celebration.Run(info, () => ConfirmPressed(), SetTimeScale, onDone);
+        _celebration.Run(info, () => ConfirmPressed(), SetTimeScale, a => gameUI.SetHudAlpha(a), onDone);
     }
 
     // Layar hasil match kalau sudah selesai; kalau belum, tukar peran dan tampilkan layar peran ronde berikutnya.
