@@ -42,6 +42,7 @@ public class MatchDebugPanel : MonoBehaviour
         var d = MatchRules.Evaluate(score.ScoreA, score.ScoreB, played, reg, _rm.DebugDeucePairs, score.TotalFinishTimeA, score.TotalFinishTimeB);
         GUILayout.Label("Penilaian saat ini: " + d.outcome + (d.reason != MatchReason.None ? " (" + d.reason + ")" : ""));
 
+        GUILayout.Label("Loop aktif: " + (AudioManager.Instance != null ? AudioManager.Instance.DebugActiveLoops() : "-"));
         GUILayout.Space(6);
         GUILayout.Label("Ronde berjalan");
         GUILayout.BeginHorizontal();

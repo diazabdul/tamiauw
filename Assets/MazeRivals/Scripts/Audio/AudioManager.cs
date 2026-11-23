@@ -269,6 +269,16 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    // Untuk panel debug: daftar loop yang sedang bunyi (nama + level).
+    public string DebugActiveLoops()
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var kv in _loops)
+            if (kv.Value.source.isPlaying)
+                sb.Append(kv.Key).Append(' ').Append(kv.Value.level.ToString("F2")).Append("   ");
+        return sb.Length == 0 ? "(tidak ada)" : sb.ToString();
+    }
+
     public void StopLoop(SfxId id)
     {
         if (!_loops.TryGetValue(id, out LoopTrack t)) return;
@@ -305,6 +315,9 @@ public class AudioManager : MonoBehaviour
     // Ambience level: loop latar + bunyi acak sesekali (hanya saat waktu berjalan)
     // ================================================================
 
+    // Ambience dibuat jauh di bawah efek supaya tidak terdengar sebagai dengung/gesekan terus-menerus saat diam.
+    const float AmbienceLevel = 0.3f;
+
     LevelAmbience _ambience = LevelAmbience.None;
     float _nextAmbTick;
     float _nextAmbBubble;
@@ -316,7 +329,7 @@ public class AudioManager : MonoBehaviour
 
         if (ambience == LevelAmbience.Kitchen)
         {
-            SetLoop(SfxId.AmbKitchenLoop, 1f, 1f, true);
+            SetLoop(SfxId.AmbKitchenLoop, AmbienceLevel, 1f, true);
             _nextAmbTick = Time.unscaledTime + Random.Range(2f, 5f);
             _nextAmbBubble = Time.unscaledTime + Random.Range(1f, 3f);
         }
