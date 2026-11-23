@@ -180,7 +180,7 @@ public class TableController : MonoBehaviour
 
         // Derit kayu: volume mengikuti kecepatan miring (derajat per detik), bukan besar kemiringannya.
         float angularSpeed = Quaternion.Angle(previousRotation, _logicalRotation) / Mathf.Max(0.0001f, Time.fixedDeltaTime);
-        float tiltLevel = Mathf.Clamp01(angularSpeed / 30f);
+        float tiltLevel = Mathf.Clamp01((angularSpeed - 8f) / 40f) * 0.7f;   // gerak kecil/diam = hening
         Sfx.SetLoop(SfxId.TableTiltLoop, tiltLevel, Mathf.Lerp(0.85f, 1.2f, tiltLevel));
     }
 }

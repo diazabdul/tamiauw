@@ -339,7 +339,7 @@ public class BallController : MonoBehaviour
             float speed = _world.Body.velocity.magnitude;
             level = Mathf.InverseLerp(0.2f, Mathf.Max(0.5f, config.ballMaxSpeed), speed);
         }
-        Sfx.SetLoop(SfxId.BallRollLoop, level, Mathf.Lerp(0.7f, 1.6f, level));
+        Sfx.SetLoop(SfxId.BallRollLoop, level * 0.8f, Mathf.Lerp(0.8f, 1.3f, level));
     }
 
     void LateUpdate()
