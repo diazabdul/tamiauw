@@ -12,7 +12,7 @@ public class MatchResultsUI : MonoBehaviour
 
     // playerAWon: true = A menang, false = B menang, null = seri.
     public void Show(PlayerSlot playerA, PlayerSlot playerB, int scoreA, int scoreB,
-        float bestFinishA, float bestFinishB, bool? playerAWon)
+        float bestFinishA, float bestFinishB, bool? playerAWon, MatchReason reason = MatchReason.None)
     {
         gameObject.SetActive(true);
 

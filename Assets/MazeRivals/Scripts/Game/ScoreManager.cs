@@ -47,30 +47,4 @@ public class ScoreManager : MonoBehaviour
         _bestFinishA = -1f;
         _bestFinishB = -1f;
     }
-
-    // Pemenang match: skor tertinggi, seri dipecah oleh total waktu finish yang lebih cepat.
-    // null = seri penuh.
-    public bool? PlayerAWon()
-    {
-        if (_scoreA != _scoreB) return _scoreA > _scoreB;
-        if (_totalFinishTimeA > 0f && _totalFinishTimeB > 0f && _totalFinishTimeA != _totalFinishTimeB)
-            return _totalFinishTimeA < _totalFinishTimeB;
-        if (_totalFinishTimeA > 0f && _totalFinishTimeB <= 0f) return true;
-        if (_totalFinishTimeB > 0f && _totalFinishTimeA <= 0f) return false;
-        return null;
-    }
-
-    public string GetWinner()
-    {
-        if (_scoreA > _scoreB) return "Pemain A";
-        if (_scoreB > _scoreA) return "Pemain B";
-        if (_totalFinishTimeA > 0 && _totalFinishTimeB > 0)
-        {
-            if (_totalFinishTimeA < _totalFinishTimeB) return "Pemain A (tiebreak: waktu finish)";
-            if (_totalFinishTimeB < _totalFinishTimeA) return "Pemain B (tiebreak: waktu finish)";
-        }
-        else if (_totalFinishTimeA > 0) return "Pemain A (tiebreak: waktu finish)";
-        else if (_totalFinishTimeB > 0) return "Pemain B (tiebreak: waktu finish)";
-        return "Seri";
-    }
 }

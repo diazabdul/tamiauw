@@ -37,15 +37,15 @@ public class SwapScreenUI : MonoBehaviour
     float _doneTimer;
 
     public void Show(bool firstRound, int round, int totalRounds, bool playerAIsTable, PlayerSlot playerA, PlayerSlot playerB,
-                     string levelName = null, int scoreA = 0, int scoreB = 0)
+                     string levelName = null, int scoreA = 0, int scoreB = 0, int deuceRound = 0, int deuceTotal = 0)
     {
         gameObject.SetActive(true);
         CaptureBases();
 
-        if (title != null) title.text = firstRound ? "Get Ready!" : "Swap Roles!";
+        if (title != null) title.text = deuceRound == 1 ? "DEUCE!" : firstRound ? "Get Ready!" : "Swap Roles!";
         if (roundText != null)
         {
-            string line = "ROUND " + round + " OF " + totalRounds;
+            string line = deuceRound > 0 ? "DEUCE ROUND " + deuceRound + " OF " + deuceTotal : "ROUND " + round + " OF " + totalRounds;
             if (!string.IsNullOrEmpty(levelName)) line = levelName.ToUpperInvariant() + "   |   " + line;
             if (!firstRound) line += "   |   SCORE " + scoreA + " - " + scoreB;
             roundText.text = line;

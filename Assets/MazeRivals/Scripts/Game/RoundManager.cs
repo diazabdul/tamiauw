@@ -231,7 +231,8 @@ public class RoundManager : MonoBehaviour
         _swapSoundTimer = _currentRound == 0 ? -1f : SwapSoundDelay;
         gameUI.ShowSwapScreen(_currentRound == 0, _currentRound + 1, config.roundsPerMatch, _playerAIsTable,
             match != null ? match.A : null, match != null ? match.B : null,
-            _levelData != null ? _levelData.levelName : null, scoreManager.ScoreA, scoreManager.ScoreB);
+            _levelData != null ? _levelData.levelName : null, scoreManager.ScoreA, scoreManager.ScoreB,
+            MatchRules.DeuceNumber(_currentRound + 1, config.roundsPerMatch), config.deucePairs * 2);
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
     }
 
@@ -477,14 +478,13 @@ public class RoundManager : MonoBehaviour
 
     // Jingle hasil ronde (atau match di ronde terakhir). Bola menang: jingle menunggu suara finish selesai.
     // Dua pemain berbagi layar, jadi: bola finish = menang, meja menang = jingle lucu "kalah".
-    void PlayRoundEndSound()
+    void PlayRoundEndSound(MatchDecision decision)
     {
         float delay = _roundBallWon ? 0.9f : 0.2f;
 
-        if (_currentRound >= config.roundsPerMatch)
+        if (decision.Over)
         {
-            bool? playerAWon = scoreManager.PlayerAWon();
-            Sfx.Play(playerAWon == null ? SfxId.MatchDraw : SfxId.MatchWin, 1f, 1f, delay);
+            Sfx.Play(decision.outcome == MatchOutcome.Draw ? SfxId.MatchDraw : SfxId.MatchWin, 1f, 1f, delay);
             Sfx.DuckMusic(0.3f, 3.5f);
             return;
         }
@@ -583,16 +583,20 @@ public class RoundManager : MonoBehaviour
         SetGameFrozen(true);
         _tableController.ResetSkill();
         gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
-        PlayRoundEndSound();
 
-        if (_currentRound >= config.roundsPerMatch)
+        // Aturan menang (menang lebih awal, deuce, batas deuce) ada di MatchRules.
+        MatchDecision decision = MatchRules.Evaluate(scoreManager.ScoreA, scoreManager.ScoreB, _currentRound,
+            config.roundsPerMatch, config.deucePairs, scoreManager.TotalFinishTimeA, scoreManager.TotalFinishTimeB);
+        PlayRoundEndSound(decision);
+
+        if (decision.Over)
         {
             _state = GameState.MatchEnd;
             GameSceneLoader loader = GameSceneLoader.Instance;
             MatchSetup match = loader != null ? loader.Match : null;
             gameUI.ShowMatchResults(match != null ? match.A : null, match != null ? match.B : null,
                 scoreManager.ScoreA, scoreManager.ScoreB, scoreManager.BestFinishA, scoreManager.BestFinishB,
-                scoreManager.PlayerAWon());
+                decision.PlayerAWon, decision.reason);
         }
         else
         {

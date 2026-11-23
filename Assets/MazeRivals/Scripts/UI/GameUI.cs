@@ -148,7 +148,8 @@ public class GameUI : MonoBehaviour
 
     public void UpdateRound(int current, int total)
     {
-        SetText(roundText, "ROUND " + current + "/" + total);
+        // Ronde setelah ronde reguler adalah DEUCE.
+        SetText(roundText, current > total ? "DEUCE " + (current - total) : "ROUND " + current + "/" + total);
     }
 
     public void UpdateTimer(float seconds)
@@ -428,18 +429,18 @@ public class GameUI : MonoBehaviour
     // ================================================================
 
     public void ShowSwapScreen(bool firstRound, int round, int totalRounds, bool playerAIsTable, PlayerSlot playerA, PlayerSlot playerB,
-                               string levelName = null, int scoreA = 0, int scoreB = 0)
+                               string levelName = null, int scoreA = 0, int scoreB = 0, int deuceRound = 0, int deuceTotal = 0)
     {
         if (matchResultsScreen != null) matchResultsScreen.Hide();
-        if (swapScreen != null) swapScreen.Show(firstRound, round, totalRounds, playerAIsTable, playerA, playerB, levelName, scoreA, scoreB);
+        if (swapScreen != null) swapScreen.Show(firstRound, round, totalRounds, playerAIsTable, playerA, playerB, levelName, scoreA, scoreB, deuceRound, deuceTotal);
     }
 
     public void ShowMatchResults(PlayerSlot playerA, PlayerSlot playerB, int scoreA, int scoreB,
-        float bestFinishA, float bestFinishB, bool? playerAWon)
+        float bestFinishA, float bestFinishB, bool? playerAWon, MatchReason reason = MatchReason.None)
     {
         if (swapScreen != null) swapScreen.Hide();
         if (matchResultsScreen != null)
-            matchResultsScreen.Show(playerA, playerB, scoreA, scoreB, bestFinishA, bestFinishB, playerAWon);
+            matchResultsScreen.Show(playerA, playerB, scoreA, scoreB, bestFinishA, bestFinishB, playerAWon, reason);
     }
 
     public PauseMenuUI PauseMenu => pauseMenu;

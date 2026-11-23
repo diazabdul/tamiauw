@@ -74,7 +74,7 @@ public class RoundIntro : MonoBehaviour
         }
         else
         {
-            SetBanner(null, "ROUND " + round + " / " + totalRounds, 0f);
+            SetBanner(null, round > totalRounds ? "DEUCE " + (round - totalRounds) : "ROUND " + round + " / " + totalRounds, 0f);
             yield return Banner(0.9f);
         }
 
