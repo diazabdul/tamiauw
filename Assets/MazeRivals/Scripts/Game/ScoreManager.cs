@@ -47,4 +47,17 @@ public class ScoreManager : MonoBehaviour
         _bestFinishA = -1f;
         _bestFinishB = -1f;
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // Alat uji: atur skor dan total waktu finish langsung.
+    public void DebugSet(int scoreA, int scoreB, float totalTimeA, float totalTimeB)
+    {
+        _scoreA = scoreA;
+        _scoreB = scoreB;
+        _totalFinishTimeA = totalTimeA;
+        _totalFinishTimeB = totalTimeB;
+        _bestFinishA = totalTimeA > 0f ? totalTimeA / Mathf.Max(1, scoreA) : -1f;
+        _bestFinishB = totalTimeB > 0f ? totalTimeB / Mathf.Max(1, scoreB) : -1f;
+    }
+#endif
 }

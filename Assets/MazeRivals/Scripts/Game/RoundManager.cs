@@ -588,7 +588,12 @@ public class RoundManager : MonoBehaviour
         MatchDecision decision = MatchRules.Evaluate(scoreManager.ScoreA, scoreManager.ScoreB, _currentRound,
             config.roundsPerMatch, config.deucePairs, scoreManager.TotalFinishTimeA, scoreManager.TotalFinishTimeB);
         PlayRoundEndSound(decision);
+        ContinueOrEnd(decision);
+    }
 
+    // Layar hasil match kalau sudah selesai; kalau belum, tukar peran dan tampilkan layar peran ronde berikutnya.
+    void ContinueOrEnd(MatchDecision decision)
+    {
         if (decision.Over)
         {
             _state = GameState.MatchEnd;
@@ -604,6 +609,47 @@ public class RoundManager : MonoBehaviour
             ShowSwapScreen();
         }
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // ---------------- alat uji (panel debug F9, MatchDebugPanel) ----------------
+    public GameState DebugState => _state;
+    public int DebugRoundsPlayed => _currentRound;
+    public bool DebugPlayerAIsTable => _playerAIsTable;
+    public int DebugRegulation => config.roundsPerMatch;
+    public int DebugDeucePairs => config.deucePairs;
+    public ScoreManager DebugScore => scoreManager;
+
+    // Langsung ke kondisi skor tertentu seolah ronde terakhir baru selesai: menampilkan layar hasil atau layar ronde berikutnya.
+    public void DebugApplyState(int scoreA, int scoreB, int roundsPlayed, float totalTimeA, float totalTimeB)
+    {
+        if (_tableController == null || ballController == null) return;
+        if (_intro != null) _intro.Cancel();
+        scoreManager.DebugSet(scoreA, scoreB, totalTimeA, totalTimeB);
+        _currentRound = roundsPlayed;
+        _playerAIsTable = roundsPlayed % 2 == 1;   // peran ronde yang baru selesai (ronde 1: A meja); ContinueOrEnd menukarnya
+        SetGameFrozen(true);
+        gameUI.UpdateScore(scoreManager.ScoreA, scoreManager.ScoreB);
+        MatchDecision d = MatchRules.Evaluate(scoreA, scoreB, roundsPlayed, config.roundsPerMatch, config.deucePairs, totalTimeA, totalTimeB);
+        _roundBallWon = true;
+        PlayRoundEndSound(d);
+        ContinueOrEnd(d);
+    }
+
+    // Menangkan ronde yang sedang berjalan untuk pemain tertentu lewat jalur asli (efek dan suara ikut jalan).
+    public void DebugForceRoundWin(bool playerAWins)
+    {
+        if (_state != GameState.Playing) return;
+        bool aIsBall = !_playerAIsTable;
+        if (playerAWins == aIsBall) OnBallFinish();
+        else OnTimeUp();
+    }
+
+    // Lewati layar peran (anggap kedua pemain siap).
+    public void DebugSkipSwapScreen()
+    {
+        if (_state == GameState.SwapScreen) StartRound();
+    }
+#endif
 
     void ResetBall()
     {
