@@ -34,6 +34,7 @@ public static class BallSpawnFx
         var go = new GameObject("PercikanMuncul");
         go.transform.position = pos;
         var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
         main.duration = 0.6f;
         main.loop = false;

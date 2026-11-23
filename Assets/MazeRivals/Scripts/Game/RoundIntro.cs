@@ -332,6 +332,7 @@ public class RoundIntro : MonoBehaviour
         var go = new GameObject("DebuPamer");
         go.transform.position = center;
         var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
         main.duration = FlyInTime;
         main.loop = false;

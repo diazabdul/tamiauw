@@ -681,7 +681,7 @@ public class RoundManager : MonoBehaviour
     // Pratinjau selebrasi tanpa mengubah alur match.
     public void DebugPreviewCelebration(bool matchEnd)
     {
-        RunCelebration(matchEnd, true, () => SetTimeScale(1f));
+        RunCelebration(matchEnd, true, () => { SetTimeScale(1f); gameUI.SetHudAlpha(1f); });
     }
 
     // Lewati layar peran (anggap kedua pemain siap).

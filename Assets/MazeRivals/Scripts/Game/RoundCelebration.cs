@@ -203,6 +203,8 @@ public class RoundCelebration : MonoBehaviour
         }
     }
 
+    static Vector3 ToLocal(Transform t, Vector3 world) => t.parent != null ? t.parent.InverseTransformVector(world) : world;
+
     void AnimateCats(float t)
     {
         // Pemenang melompat dan berputar mulai 0.8 s; yang kalah turun sedikit (lemas).
@@ -212,7 +214,7 @@ public class RoundCelebration : MonoBehaviour
             if (k > 0f)
             {
                 float hop = Mathf.Abs(Mathf.Sin(k * 5.5f)) * 1.1f * Mathf.Clamp01(1f - (k - 2.4f) / 1.2f);
-                _winner.root.localPosition = _winner.rootPos + _winner.root.parent.InverseTransformVector(Vector3.up * hop);
+                _winner.root.localPosition = _winner.rootPos + ToLocal(_winner.root, Vector3.up * hop);
                 if (_winner.model != null)
                     _winner.model.localRotation = _winner.modelRot * Quaternion.AngleAxis(Mathf.Clamp01(k / 1.1f) * 360f, Vector3.up);
             }
@@ -220,7 +222,7 @@ public class RoundCelebration : MonoBehaviour
         if (_loser != null && _loser.root != null)
         {
             float sink = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.8f) / 0.6f)) * 0.35f;
-            _loser.root.localPosition = _loser.rootPos + _loser.root.parent.InverseTransformVector(Vector3.down * sink);
+            _loser.root.localPosition = _loser.rootPos + ToLocal(_loser.root, Vector3.down * sink);
         }
     }
 
