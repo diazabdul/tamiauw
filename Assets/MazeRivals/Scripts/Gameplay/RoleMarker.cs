@@ -26,7 +26,11 @@ public class RoleMarker : MonoBehaviour
 
     static Sprite _ringSprite, _badgeSprite, _ballSprite, _boardSprite;
 
+    bool _hasPlayerColor;
+
     Color Tint => isBall ? color : TableColor;
+    // Lingkaran lantai = identitas pemain: selalu warna aksen kucingnya (ikon peran tetap dibedakan bola/meja).
+    Color DiscTint => _hasPlayerColor ? color : Tint;
 
     void Start()
     {
@@ -39,6 +43,7 @@ public class RoleMarker : MonoBehaviour
     public void SetColor(Color c)
     {
         color = c;
+        _hasPlayerColor = true;
         Refresh();
     }
 
@@ -86,7 +91,7 @@ public class RoleMarker : MonoBehaviour
     {
         if (_discSr != null)
         {
-            Color c = Tint; c.a = isBall ? 0.95f : 0.8f;
+            Color c = DiscTint; c.a = (isBall || _hasPlayerColor) ? 0.95f : 0.8f;
             _discSr.color = c;
         }
         if (_tintSr != null) _tintSr.color = Tint;
