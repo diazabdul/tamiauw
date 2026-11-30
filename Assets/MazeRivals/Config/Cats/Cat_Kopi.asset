@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: kopi
   displayName: Kopi
-  accentColor: {r: 0.72955966, g: 0.399991, b: 0, a: 1}
+  accentColor: {r: 0.4528302, g: 0.21885288, b: 0, a: 1}
   portraitNormal: {fileID: 21300000, guid: 39e4a220f538a9244816d9006c80263f, type: 3}
   portraitHappy: {fileID: 0}
   portraitPanic: {fileID: 0}

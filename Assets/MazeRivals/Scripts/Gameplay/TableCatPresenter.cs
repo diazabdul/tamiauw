@@ -192,10 +192,10 @@ public class TableCatPresenter : MonoBehaviour
         ApplySide(playerAIsTable);
         MoveToPlayerSpot(playerAIsTable);
         ApplyCat(cat);
-        if (isBallCat && cat != null)
+        if (cat != null)
         {
-            if (scarf != null) scarf.SetColor(cat.accentColor);
-            if (marker != null) marker.SetColor(cat.accentColor);
+            if (isBallCat && scarf != null) scarf.SetColor(cat.accentColor);
+            if (marker != null) marker.SetColor(cat.accentColor);   // cincin lantai = warna pemain, untuk kucing bola maupun meja
         }
         if (marker != null) marker.ShowRole();
         SetOverride(Pose.Idle, 0f);

@@ -40,7 +40,7 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuI
     int _menuV;
     bool _navHeldX;
     bool _navHeldY;
-    bool _swPrevious;
+    bool _backPrevious;
     bool _backThisFrame;
 
     // Pengali sensitivitas dari Settings (diatur InputProvider).
@@ -180,9 +180,9 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuI
         _menuH = NavStep(_move.x, ref _navHeldX);
         _menuV = NavStep(_move.y, ref _navHeldY);
 
-        bool currentSw = data.sw == 1;
-        _backThisFrame = currentSw && !_swPrevious;
-        _swPrevious = currentSw;
+        bool currentBack = data.back == 1;
+        _backThisFrame = currentBack && !_backPrevious;
+        _backPrevious = currentBack;
     }
 
     static int NavStep(float axis, ref bool held)

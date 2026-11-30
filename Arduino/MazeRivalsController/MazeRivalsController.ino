@@ -15,10 +15,9 @@ const int PLAYER_ID = 1;
 // -----------------+------+----------------------------------
 // Joystick VRx     | A0   | Analog 0..1023, netral ~512
 // Joystick VRy     | A1   | Analog 0..1023, netral ~512
-// Joystick SW      | D2   | INPUT_PULLUP, ditekan = LOW
-// Tombol Skill     | D3   | INPUT_PULLUP, ditekan = LOW
-// LED Hijau (Meja) | D5   | Lewat resistor 220Ω
-// LED Merah (Bola) | D6   | Lewat resistor 220Ω
+// Tombol Back      | D2   | Push button, INPUT_PULLUP, ditekan = LOW (ke GND)
+// Tombol Skill     | D3   | Push button, INPUT_PULLUP, ditekan = LOW (ke GND)
+// LED              | D5   | Lewat resistor 220Ω
 // MPU6050 SDA      | A4   | I2C
 // MPU6050 SCL      | A5   | I2C
 // ============================================================
@@ -28,10 +27,9 @@ const int PLAYER_ID = 1;
 // --- Pin ---
 const int PIN_JOY_X   = A0;
 const int PIN_JOY_Y   = A1;
-const int PIN_JOY_SW  = 2;
+const int PIN_BACK    = 2;
 const int PIN_SKILL   = 3;
-const int PIN_LED_G   = 5;
-const int PIN_LED_R   = 6;
+const int PIN_LED     = 5;
 
 // --- MPU6050 ---
 int MPU_ADDR          = 0x68;
@@ -49,17 +47,17 @@ float roll  = 0.0;
 
 // --- State tombol (debounce) ---
 bool skillState    = false;
-bool swState       = false;
+bool backState     = false;
 unsigned long skillLastChange = 0;
-unsigned long swLastChange    = 0;
+unsigned long backLastChange  = 0;
 bool skillReading  = false;
-bool swReading     = false;
+bool backReading   = false;
 
 // --- Timing pengiriman ---
 unsigned long lastSendTime = 0;
 
 // --- State LED ---
-// 0 = mati, 'T' = hijau, 'B' = merah
+// 0 = mati, 'T' atau 'B' = nyala (satu LED, peran tidak dibedakan)
 char ledMode = 0;
 
 // --- Kedip identifikasi (non-blocking) ---
@@ -78,13 +76,11 @@ const unsigned long BLINK_DONE_PAUSE = 500;  // jeda sebelum kembali ke mode LED
 void setup() {
   Serial.begin(115200);
 
-  pinMode(PIN_JOY_SW, INPUT_PULLUP);
-  pinMode(PIN_SKILL,  INPUT_PULLUP);
-  pinMode(PIN_LED_G,  OUTPUT);
-  pinMode(PIN_LED_R,  OUTPUT);
+  pinMode(PIN_BACK,  INPUT_PULLUP);
+  pinMode(PIN_SKILL, INPUT_PULLUP);
+  pinMode(PIN_LED,   OUTPUT);
 
-  digitalWrite(PIN_LED_G, LOW);
-  digitalWrite(PIN_LED_R, LOW);
+  digitalWrite(PIN_LED, LOW);
 
   Wire.begin();
   delay(100);  // tunggu MPU6050 siap
@@ -124,9 +120,9 @@ void loop() {
 
     // Baca tombol dengan debounce
     updateButton(PIN_SKILL, skillState, skillReading, skillLastChange, now);
-    updateButton(PIN_JOY_SW, swState, swReading, swLastChange, now);
+    updateButton(PIN_BACK, backState, backReading, backLastChange, now);
 
-    // Kirim data: D,<id>,<pitch>,<roll>,<joyX>,<joyY>,<skill>,<sw>
+    // Kirim data: D,<id>,<pitch>,<roll>,<joyX>,<joyY>,<skill>,<back>
     Serial.print(F("D,"));
     Serial.print(PLAYER_ID);
     Serial.print(',');
@@ -140,7 +136,7 @@ void loop() {
     Serial.print(',');
     Serial.print(skillState ? 1 : 0);
     Serial.print(',');
-    Serial.println(swState ? 1 : 0);
+    Serial.println(backState ? 1 : 0);
   }
 }
 
@@ -258,23 +254,18 @@ void readCommands() {
 void applyLedMode() {
   switch (ledMode) {
     case 'T':
-      digitalWrite(PIN_LED_G, HIGH);
-      digitalWrite(PIN_LED_R, LOW);
-      break;
     case 'B':
-      digitalWrite(PIN_LED_G, LOW);
-      digitalWrite(PIN_LED_R, HIGH);
+      digitalWrite(PIN_LED, HIGH);
       break;
     default:
-      digitalWrite(PIN_LED_G, LOW);
-      digitalWrite(PIN_LED_R, LOW);
+      digitalWrite(PIN_LED, LOW);
       break;
   }
 }
 
 // ============================================================
 // KEDIP IDENTIFIKASI (non-blocking)
-// Kedua LED berkedip sebanyak PLAYER_ID kali,
+// LED berkedip sebanyak PLAYER_ID kali,
 // lalu kembali ke mode LED sebelumnya.
 // ============================================================
 void startBlink() {
@@ -284,9 +275,7 @@ void startBlink() {
   blinkLedOn  = true;
   blinkTimer  = millis();
 
-  // Nyalakan kedua LED
-  digitalWrite(PIN_LED_G, HIGH);
-  digitalWrite(PIN_LED_R, HIGH);
+  digitalWrite(PIN_LED, HIGH);
 }
 
 void updateBlink(unsigned long now) {
@@ -296,8 +285,7 @@ void updateBlink(unsigned long now) {
     // LED sedang nyala, tunggu BLINK_ON_MS
     if (now - blinkTimer >= BLINK_ON_MS) {
       // Matikan LED
-      digitalWrite(PIN_LED_G, LOW);
-      digitalWrite(PIN_LED_R, LOW);
+      digitalWrite(PIN_LED, LOW);
       blinkLedOn = false;
       blinkCount++;
       blinkTimer = now;
@@ -313,8 +301,7 @@ void updateBlink(unsigned long now) {
     } else {
       // Masih ada kedipan, tunggu BLINK_OFF_MS lalu nyalakan lagi
       if (now - blinkTimer >= BLINK_OFF_MS) {
-        digitalWrite(PIN_LED_G, HIGH);
-        digitalWrite(PIN_LED_R, HIGH);
+        digitalWrite(PIN_LED, HIGH);
         blinkLedOn = true;
         blinkTimer = now;
       }

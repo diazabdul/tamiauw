@@ -3115,7 +3115,7 @@ Transform:
   m_GameObject: {fileID: 556725723}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.5, z: 0, w: 0.8660254}
-  m_LocalPosition: {x: -14, y: 5.8, z: 6}
+  m_LocalPosition: {x: -15.7, y: 5.8, z: 2.04}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -8601,7 +8601,7 @@ Transform:
   m_GameObject: {fileID: 1381901967}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.5, z: 0, w: 0.8660254}
-  m_LocalPosition: {x: 14, y: 5.8, z: 6}
+  m_LocalPosition: {x: 15.66, y: 5.8, z: 2.04}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -9142,7 +9142,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 756f59981e5661f4b80cf2efa10adc7b, type: 2}
+  - {fileID: 2100000, guid: 45e06dd3e5e03ae4c868b49bad9b8a05, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -9215,7 +9215,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 7.4
+      value: -1.19
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_LocalPosition.y
@@ -9269,6 +9269,26 @@ PrefabInstance:
       propertyPath: m_Materials.Array.data[2]
       value: 
       objectReference: {fileID: 2100000, guid: d107108909075a947944c96c72f01bca, type: 2}
+    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.69465846
+      objectReference: {fileID: 0}
+    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7193398
+      objectReference: {fileID: 0}
+    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224164528079403222, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -92
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 68fe60caf02a05f448425fda0af1d5d9, type: 3}
       propertyPath: m_Name
       value: Cangkir
