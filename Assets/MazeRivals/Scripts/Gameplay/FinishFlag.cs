@@ -6,7 +6,6 @@ public class FinishFlag : MonoBehaviour
 {
     GameObject _root;
     Transform _fish;
-    Vector3 _fishBase;
 
     static Texture2D _glow;
     static readonly Color Gold = new Color(1f, 0.82f, 0.25f);
@@ -75,18 +74,9 @@ public class FinishFlag : MonoBehaviour
         foreach (var col in _fish.GetComponentsInChildren<Collider>()) Destroy(col);
         foreach (var r in _fish.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
 
-        // Skala otomatis: panjang ikan kira-kira 70% sisi terpendek keset (maksimal 2.2).
-        var rs = _fish.GetComponentsInChildren<Renderer>();
-        if (rs.Length > 0)
-        {
-            Bounds bb = rs[0].bounds;
-            foreach (var r in rs) bb.Encapsulate(r.bounds);
-            float longest = Mathf.Max(bb.size.x, bb.size.z, 0.01f);
-            float target = Mathf.Min(2.2f, Mathf.Min(w, d) * 0.7f);
-            _fish.localScale *= target / longest;
-        }
-        _fishBase = new Vector3(c.x, y + 0.9f, c.y);
-        _fish.localPosition = _fishBase;
+        var spinner = _fish.GetComponent<FinishFishSpinner>();
+        if (spinner == null) spinner = _fish.gameObject.AddComponent<FinishFishSpinner>();
+        spinner.Place(new Vector3(c.x, y, c.y));
     }
 
     void Update()
@@ -95,12 +85,6 @@ public class FinishFlag : MonoBehaviour
         {
             float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.6f);
             _glowMat.color = new Color(Gold.r, Gold.g, Gold.b, Mathf.Lerp(0.35f, 0.75f, k));
-        }
-        if (_fish != null)
-        {
-            float t = Time.unscaledTime;
-            _fish.localPosition = _fishBase + new Vector3(0f, Mathf.Sin(t * 2.2f) * 0.12f, 0f);
-            _fish.localRotation = Quaternion.Euler(0f, t * 70f, 0f);
         }
     }
 

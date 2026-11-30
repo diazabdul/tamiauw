@@ -12,9 +12,19 @@ public static class FinishFishBuilder
     [MenuItem("Tools/Maze Rivals/Buat Prefab Ikan Finish", priority = 82)]
     public static void Build()
     {
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null)
+        var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        if (existing != null)
         {
-            Debug.Log("Prefab Ikan Finish sudah ada. Edit langsung di Unity: " + PrefabPath);
+            // Prefab sudah ada: hanya tambahkan komponen putar bila belum ada (edit manual tetap utuh).
+            var contents = PrefabUtility.LoadPrefabContents(PrefabPath);
+            if (contents.GetComponent<FinishFishSpinner>() == null)
+            {
+                contents.AddComponent<FinishFishSpinner>();
+                PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath);
+                Debug.Log("FinishFishSpinner ditambahkan ke prefab Ikan Finish. Atur kecepatan putar, tinggi, dan ukuran langsung di prefab.");
+            }
+            else Debug.Log("Prefab Ikan Finish sudah lengkap. Edit langsung di Unity: " + PrefabPath);
+            PrefabUtility.UnloadPrefabContents(contents);
             return;
         }
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
@@ -47,6 +57,7 @@ public static class FinishFishBuilder
             r.sharedMaterials = mats;
         }
 
+        inst.AddComponent<FinishFishSpinner>();
         PrefabUtility.SaveAsPrefabAsset(inst, PrefabPath);
         Object.DestroyImmediate(inst);
         AssetDatabase.SaveAssets();
