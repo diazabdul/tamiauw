@@ -30,6 +30,16 @@ public class DeviceHint : MonoBehaviour
 
     void OnDisable() => InputProvider.DevicesChanged -= Refresh;
 
+    // Untuk UI yang dibuat lewat kode (mis. tutorial): atur petunjuk keyboard/controller lalu segarkan.
+    public void Setup(GameObject keyboard, GameObject controller, bool forPlayerA = true)
+    {
+        keyboardHint = keyboard;
+        controllerHint = controller;
+        playerA = forPlayerA;
+        _hasState = false;
+        Refresh();
+    }
+
     void Refresh()
     {
         var provider = InputProvider.Instance;

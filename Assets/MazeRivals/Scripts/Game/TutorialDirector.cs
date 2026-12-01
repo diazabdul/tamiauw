@@ -363,5 +363,15 @@ public class TutorialDirector : MonoBehaviour
         var escKey = UiKit.KeyCap(_canvas.transform, "Esc", new Vector2(900f, 480f), 24f);
         UiKit.Pin(skipHint.rectTransform, new Vector2(1f, 1f));   // pojok kanan atas, tidak terpotong di rasio 16:10
         UiKit.Pin(escKey.rectTransform, new Vector2(1f, 1f));
+
+        // Controller Arduino: tombol MERAH (BACK) menggantikan keycap Esc; otomatis mengikuti perangkat Player 1.
+        var backBadge = ControllerBadge.Create(_canvas.transform, ControllerBadge.Kind.Back);
+        var brt = (RectTransform)backBadge.transform;
+        brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
+        brt.sizeDelta = new Vector2(96f, 56f);
+        brt.anchoredPosition = new Vector2(906f, 480f);
+        UiKit.Pin(brt, new Vector2(1f, 1f));
+        var hint = _canvas.gameObject.AddComponent<DeviceHint>();
+        hint.Setup(escKey.gameObject, backBadge.gameObject, true);
     }
 }

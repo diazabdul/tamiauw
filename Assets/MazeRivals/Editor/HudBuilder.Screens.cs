@@ -248,8 +248,8 @@ public static partial class HudBuilder
         Anchor(prompts, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(500f, 61f), new Vector2(0f, 21f));
         HLG(prompts, 56f, TextAnchor.MiddleCenter);
         Fit(prompts, true, true);
-        BuildPrompt(prompts, "R", "Play again");
-        BuildPrompt(prompts, "Esc", "Main menu");
+        BuildPrompt(prompts, "R", "Play again", ControllerBadge.Kind.Confirm);
+        BuildPrompt(prompts, "Esc", "Main menu", ControllerBadge.Kind.Back);
 
         var so = new SerializedObject(ui);
         SetRef(so, "headline", headline);
@@ -263,11 +263,12 @@ public static partial class HudBuilder
         Refs["matchResultsScreen"] = ui;
     }
 
-    static void BuildPrompt(RectTransform parent, string key, string label)
+    static void BuildPrompt(RectTransform parent, string key, string label, ControllerBadge.Kind kind)
     {
         RectTransform group = NewRT("Prompt " + key, parent);
         HLG(group, 12f, TextAnchor.MiddleCenter);
-        BuildKeycap(group, key);
+        RectTransform cap = BuildKeycap(group, key);
+        AddDevicePair(group, cap.gameObject, kind);
         NewText("Label", group, label, 30, Color.white, TextAlignmentOptions.Left);
     }
 
@@ -364,7 +365,8 @@ public static partial class HudBuilder
 
         RectTransform hint = NewRT("KeyHint", modal);
         HLG(hint, 8f, TextAnchor.MiddleCenter);
-        BuildKeycap(hint, "Esc");
+        RectTransform escCap = BuildKeycap(hint, "Esc");
+        AddDevicePair(hint, escCap.gameObject, ControllerBadge.Kind.Back);
         NewText("Label", hint, "Resume", 26, Ink, TextAlignmentOptions.Left);
 
         var so = new SerializedObject(ui);
@@ -421,5 +423,17 @@ public static partial class HudBuilder
         p.arraySize = values.Length;
         for (int i = 0; i < values.Length; i++)
             p.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+    }
+
+    // Pasangkan keycap keyboard dengan lencana controller (hijau OK / merah BACK) di sebelahnya; DeviceHint memilih salah satu.
+    internal static void AddDevicePair(Transform group, GameObject keyboardCap, ControllerBadge.Kind kind)
+    {
+        ControllerBadge badge = ControllerBadge.Create(group, kind);
+        badge.transform.SetSiblingIndex(keyboardCap.transform.GetSiblingIndex() + 1);
+        var hint = group.gameObject.AddComponent<DeviceHint>();
+        var so = new SerializedObject(hint);
+        SetRef(so, "keyboardHint", keyboardCap);
+        SetRef(so, "controllerHint", badge.gameObject);
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 }
