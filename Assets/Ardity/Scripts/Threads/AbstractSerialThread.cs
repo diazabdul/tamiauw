@@ -30,6 +30,10 @@ public abstract class AbstractSerialThread
     private int delayBeforeReconnecting;
     private int maxUnreadMessages;
 
+    // Supaya log tidak banjir saat port tidak ada dan koneksi dicoba ulang terus.
+    private bool wasConnected;
+    private string lastErrorMessage;
+
     // Object from the .Net framework used to communicate with serial devices.
     private SerialPort serialPort;
 
@@ -146,9 +150,18 @@ public abstract class AbstractSerialThread
                     // A disconnection happened, or there was a problem
                     // reading/writing to the device. Log the detailed message
                     // to the console and notify the listener.
-                    Debug.LogWarning("Exception: " + ioe.Message + " StackTrace: " + ioe.StackTrace);
-                    if (enqueueStatusMessages)
+                    // Cetak sekali per jenis error (tanpa stack trace); percobaan ulang berikutnya diam.
+                    if (ioe.Message != lastErrorMessage)
+                    {
+                        Debug.LogWarning("Serial " + portName + " gagal: " + ioe.Message
+                            + " (mencoba lagi tiap " + delayBeforeReconnecting + " ms, pesan ini tidak diulang)");
+                        lastErrorMessage = ioe.Message;
+                    }
+
+                    // Beritahu listener hanya kalau sebelumnya benar-benar terhubung.
+                    if (enqueueStatusMessages && wasConnected)
                         inputQueue.Enqueue(SerialController.SERIAL_DEVICE_DISCONNECTED);
+                    wasConnected = false;
 
                     // As I don't know in which stage the SerialPort threw the
                     // exception I call this method that is very safe in
@@ -195,6 +208,9 @@ public abstract class AbstractSerialThread
         serialPort.ReadTimeout = readTimeout;
         serialPort.WriteTimeout = writeTimeout;
         serialPort.Open();
+
+        wasConnected = true;
+        lastErrorMessage = null;   // error berikutnya dilaporkan lagi
 
         if (enqueueStatusMessages)
             inputQueue.Enqueue(SerialController.SERIAL_DEVICE_CONNECTED);
@@ -259,10 +275,8 @@ public abstract class AbstractSerialThread
                 {
                     inputQueue.Enqueue(inputMessage);
                 }
-                else
-                {
-                    Debug.LogWarning("Queue is full. Dropping message: " + inputMessage);
-                }
+                // Antrean penuh = baris data baru dibuang. Itu disengaja (maxUnreadMessages kecil
+                // supaya input selalu segar), jadi tidak perlu dilog tiap baris.
             }
         }
         catch (TimeoutException)

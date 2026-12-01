@@ -297,6 +297,7 @@ public class SceneBuilder
         var scaler = canvasGO.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         // --- HUD top bar ---
         Text roundText = CreateUIText("RoundText", canvasGO.transform,

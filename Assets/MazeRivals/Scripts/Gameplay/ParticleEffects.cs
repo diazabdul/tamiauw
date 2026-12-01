@@ -18,6 +18,8 @@ public class ParticleEffects : MonoBehaviour
         GameObject go = new GameObject("ParticleBurst");
         go.transform.position = position;
         var ps = go.AddComponent<ParticleSystem>();
+        // ParticleSystem baru sudah Play (playOnAwake bawaan); duration tidak boleh diubah saat sedang berjalan.
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
         var main = ps.main;
         main.duration = 0.5f;
@@ -43,8 +45,10 @@ public class ParticleEffects : MonoBehaviour
         shape.radius = 0.3f;
 
         var renderer = go.GetComponent<ParticleSystemRenderer>();
-        renderer.material = new Material(Shader.Find("Particles/Standard Unlit"));
-        renderer.material.color = color;
+        // "Sprites/Default" ada di daftar Always Included Shaders, jadi tidak ikut terbuang di build.
+        // "Particles/Standard Unlit" tidak, dan Shader.Find-nya null di build sehingga new Material() melempar exception.
+        // Warna partikel sudah dari startColor (vertex color), jadi tint material tidak perlu.
+        renderer.material = new Material(Shader.Find("Sprites/Default"));
 
         ps.Play();
         Destroy(go, 2f);

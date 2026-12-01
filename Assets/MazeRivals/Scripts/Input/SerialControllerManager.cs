@@ -76,18 +76,20 @@ public class SerialControllerManager : MonoBehaviour
 
         if (ReferenceEquals(msg, SerialController.SERIAL_DEVICE_CONNECTED))
         {
+            bool changed = !connected;
             SetConnected(expectedId, ref connected, true);
             data.connected = true;
-            Debug.Log("Controller Player " + expectedId + " terhubung");
+            if (changed) Debug.Log("Controller Player " + expectedId + " terhubung");
             return;
         }
 
         if (ReferenceEquals(msg, SerialController.SERIAL_DEVICE_DISCONNECTED))
         {
+            bool changed = connected;
             SetConnected(expectedId, ref connected, false);
             data.connected = false;
             idMismatch = false;  // dievaluasi ulang saat tersambung lagi
-            Debug.Log("Controller Player " + expectedId + " terputus");
+            if (changed) Debug.Log("Controller Player " + expectedId + " terputus");
             return;
         }
 

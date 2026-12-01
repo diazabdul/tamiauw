@@ -355,10 +355,23 @@ public class TutorialDirector : MonoBehaviour
         var cap = UiKit.Sprite_(_canvas.transform, "Caption", sk != null ? sk.banner : null, UiKit.Gold, new Vector2(1400f, 200f), new Vector2(0f, -400f));
         _captionBg = cap;
         _caption = cap.rectTransform;
+        UiKit.Pin(_caption, new Vector2(0.5f, 0f));   // keterangan menempel di bawah layar
         _capTitle = UiKit.Text(cap.transform, "Title", "", 54, UiKit.Ink, new Vector2(1250f, 70f), new Vector2(0f, 38f), TextAlignmentOptions.Center, false, true);
         _capBody = UiKit.Text(cap.transform, "Body", "", 34, UiKit.Ink, new Vector2(1250f, 70f), new Vector2(0f, -30f), TextAlignmentOptions.Center, false);
 
-        UiKit.Text(_canvas.transform, "SkipHint", "SKIP", 30, UiKit.Cream, new Vector2(140f, 50f), new Vector2(790f, 480f), TextAlignmentOptions.Right, false, true);
-        UiKit.KeyCap(_canvas.transform, "Esc", new Vector2(900f, 480f), 24f);
+        var skipHint = UiKit.Text(_canvas.transform, "SkipHint", "SKIP", 30, UiKit.Cream, new Vector2(140f, 50f), new Vector2(790f, 480f), TextAlignmentOptions.Right, false, true);
+        var escKey = UiKit.KeyCap(_canvas.transform, "Esc", new Vector2(900f, 480f), 24f);
+        UiKit.Pin(skipHint.rectTransform, new Vector2(1f, 1f));   // pojok kanan atas, tidak terpotong di rasio 16:10
+        UiKit.Pin(escKey.rectTransform, new Vector2(1f, 1f));
+
+        // Controller Arduino: tombol MERAH (BACK) menggantikan keycap Esc; otomatis mengikuti perangkat Player 1.
+        var backBadge = ControllerBadge.Create(_canvas.transform, ControllerBadge.Kind.Back);
+        var brt = (RectTransform)backBadge.transform;
+        brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
+        brt.sizeDelta = new Vector2(96f, 56f);
+        brt.anchoredPosition = new Vector2(906f, 480f);
+        UiKit.Pin(brt, new Vector2(1f, 1f));
+        var hint = _canvas.gameObject.AddComponent<DeviceHint>();
+        hint.Setup(escKey.gameObject, backBadge.gameObject, true);
     }
 }

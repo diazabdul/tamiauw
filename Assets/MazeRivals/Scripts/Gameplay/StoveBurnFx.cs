@@ -137,7 +137,13 @@ public class StoveBurnFx : MonoBehaviour
     {
         Camera cam = Camera.main;
         if (cam != null && cam.GetComponent<MMCameraShaker>() == null)
+        {
             cam.gameObject.AddComponent<MMCameraShaker>();   // MMWiggle ikut terpasang otomatis
+            // MMWiggle baru membuat PositionWiggleProperties di Start(). Getaran pertama dipicu sebelum itu
+            // dan di build properti-nya masih null (NullReferenceException), jadi inisialisasi sekarang.
+            MMWiggle wiggle = cam.GetComponent<MMWiggle>();
+            if (wiggle != null) wiggle.Initialization();
+        }
 
         try
         {
@@ -241,6 +247,8 @@ public class StoveBurnFx : MonoBehaviour
         var go = new GameObject("BurnBurst");
         go.transform.position = pos;
         var ps = go.AddComponent<ParticleSystem>();
+        // ParticleSystem baru sudah Play (playOnAwake bawaan). Hentikan dulu, karena duration tidak boleh diubah saat sedang berjalan.
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
         main.duration = 0.4f;
         main.loop = false;
@@ -261,7 +269,10 @@ public class StoveBurnFx : MonoBehaviour
         var vel = ps.velocityOverLifetime;
         vel.enabled = true;
         vel.space = ParticleSystemSimulationSpace.World;
+        // Ketiga sumbu harus memakai mode kurva yang sama (di build tidak ditoleransi dan error tiap frame).
+        vel.x = new ParticleSystem.MinMaxCurve(0f, 0f);
         vel.y = new ParticleSystem.MinMaxCurve(1.5f, 3.5f);
+        vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
         var sol = ps.sizeOverLifetime;
         sol.enabled = true;
         sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.6f), new Keyframe(0.3f, 1f), new Keyframe(1, 0f)));

@@ -350,6 +350,9 @@ public class RoundManager : MonoBehaviour
     bool _roundBallWon;
     int _lastTickSecond = 99;
     float _swapSoundTimer = -1f;
+
+    const float MatchEndInputDelay = 0.5f;
+    float _matchEndInputTime;
     const float SwapSoundDelay = 1.7f; // setelah jingle hasil ronde selesai
 
     void PauseGame()
@@ -459,10 +462,14 @@ public class RoundManager : MonoBehaviour
                 break;
 
             case GameState.MatchEnd:
+                // Jeda singkat supaya tombol yang masih ditekan di akhir ronde tidak langsung memilih.
+                if (Time.unscaledTime < _matchEndInputTime) break;
+
                 // Main lagi kembali ke pemilihan kucing (seperti game fighting).
-                if (Input.GetKeyDown(KeyCode.R))
+                // Keyboard: R / Esc. Controller: Skill (Play again) / Back (Main menu).
+                if (Input.GetKeyDown(KeyCode.R) || ConfirmPressed())
                     ReturnToMenu(MenuScreen.CatSelect);
-                else if (Input.GetKeyDown(KeyCode.Escape))
+                else if (Input.GetKeyDown(KeyCode.Escape) || (inputProvider != null && inputProvider.MenuAny.BackPressed))
                     ReturnToMenu(MenuScreen.Home);
                 break;
         }
@@ -631,6 +638,7 @@ public class RoundManager : MonoBehaviour
         if (decision.Over)
         {
             _state = GameState.MatchEnd;
+            _matchEndInputTime = Time.unscaledTime + MatchEndInputDelay;
             GameSceneLoader loader = GameSceneLoader.Instance;
             MatchSetup match = loader != null ? loader.Match : null;
             gameUI.ShowMatchResults(match != null ? match.A : null, match != null ? match.B : null,

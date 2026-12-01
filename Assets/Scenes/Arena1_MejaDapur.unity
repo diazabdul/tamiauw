@@ -370,7 +370,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   config: {fileID: 11400000, guid: 083d676b9b37fc446bc1baf31e7caa92, type: 2}
   ballController: {fileID: 2048923333}
-  tableController: {fileID: 1087210589}
   inputProvider: {fileID: 1975935157}
   scoreManager: {fileID: 155180123}
   gameUI: {fileID: 261760500}
@@ -734,20 +733,62 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac51199a7ef1e4d47b33005f77f5d6d9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  roundText: {fileID: 1256131876}
-  timerText: {fileID: 37722314}
-  scoreText: {fileID: 1658560252}
-  livesText: {fileID: 391209608}
+  roundText: {fileID: 0}
+  timerText: {fileID: 0}
+  scoreText: {fileID: 0}
+  scoreAText: {fileID: 0}
+  scoreBText: {fileID: 0}
+  livesText: {fileID: 0}
   playerAPanel: {fileID: 613912137}
-  playerAText: {fileID: 1312869647}
+  playerANickname: {fileID: 0}
+  playerARoleText: {fileID: 0}
+  playerARoleIcon: {fileID: 0}
+  playerAPortrait: {fileID: 0}
+  playerAPortraitDisc: {fileID: 0}
+  playerAAccentTargets: []
+  tableWidgetPlayerA: {fileID: 0}
+  ballWidgetPlayerA: {fileID: 0}
+  heartsPlayerA: []
+  holdBarPlayerA: {fileID: 0}
+  holdLabelPlayerA: {fileID: 0}
+  holdWarningIconPlayerA: {fileID: 0}
+  skillFramePlayerA: {fileID: 0}
+  skillIconPlayerA: {fileID: 0}
+  skillCooldownPlayerA: {fileID: 0}
+  skillLabelPlayerA: {fileID: 0}
+  skillStatusPlayerA: {fileID: 0}
   playerBPanel: {fileID: 378744767}
-  playerBText: {fileID: 2058569470}
-  swapPanel: {fileID: 1746168794}
-  swapText: {fileID: 368674370}
-  matchEndPanel: {fileID: 1443236789}
-  matchEndText: {fileID: 1926808565}
-  trapCooldownText: {fileID: 1287076122}
-  boostCooldownText: {fileID: 253179071}
+  playerBNickname: {fileID: 0}
+  playerBRoleText: {fileID: 0}
+  playerBRoleIcon: {fileID: 0}
+  playerBPortrait: {fileID: 0}
+  playerBPortraitDisc: {fileID: 0}
+  playerBAccentTargets: []
+  tableWidgetPlayerB: {fileID: 0}
+  ballWidgetPlayerB: {fileID: 0}
+  heartsPlayerB: []
+  holdBarPlayerB: {fileID: 0}
+  holdLabelPlayerB: {fileID: 0}
+  holdWarningIconPlayerB: {fileID: 0}
+  skillFramePlayerB: {fileID: 0}
+  skillIconPlayerB: {fileID: 0}
+  skillCooldownPlayerB: {fileID: 0}
+  skillLabelPlayerB: {fileID: 0}
+  skillStatusPlayerB: {fileID: 0}
+  controlsHintPlayerA: {fileID: 0}
+  controlsHintPlayerB: {fileID: 0}
+  roleIconTable: {fileID: 0}
+  roleIconBall: {fileID: 0}
+  skillIconTrap: {fileID: 0}
+  skillIconBoost: {fileID: 0}
+  dimOverlay: {fileID: 0}
+  dimDuration: 1.1
+  dimAlpha: 0.45
+  swapScreen: {fileID: 0}
+  matchResultsScreen: {fileID: 0}
+  pauseMenu: {fileID: 0}
+  trapCooldownText: {fileID: 0}
+  boostCooldownText: {fileID: 0}
 --- !u!224 &261760501
 RectTransform:
   m_ObjectHideFlags: 0
@@ -810,7 +851,7 @@ MonoBehaviour:
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1920, y: 1080}
-  m_ScreenMatchMode: 0
+  m_ScreenMatchMode: 1
   m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
@@ -1760,6 +1801,8 @@ MonoBehaviour:
   serialManager: {fileID: 724397472}
   arduinoA: {fileID: 1975935159}
   arduinoB: {fileID: 1975935158}
+  showOnStart: 1
+  toggleKey: 282
 --- !u!1001 &798165550
 PrefabInstance:
   m_ObjectHideFlags: 0
