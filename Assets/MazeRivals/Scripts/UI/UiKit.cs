@@ -124,9 +124,18 @@ public static class UiKit
         var s = go.AddComponent<CanvasScaler>();
         s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         s.referenceResolution = new Vector2(1920f, 1080f);
-        s.matchWidthOrHeight = 0.5f;
+        s.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // 1920x1080 selalu muat penuh (16:10, 21:9, dll tidak terpotong)
         go.AddComponent<GraphicRaycaster>();
         return c;
+    }
+
+    // Memindahkan anchor elemen ke sisi/pojok layar tanpa menggeser posisinya di rasio 16:9 (1920x1080).
+    // anchor: (0,0) kiri-bawah, (1,1) kanan-atas, (0.5,0) tengah-bawah, dst. Di rasio lain elemen tetap menempel ke sisi itu.
+    public static void Pin(RectTransform rt, Vector2 anchor)
+    {
+        Vector2 shift = new Vector2((anchor.x - 0.5f) * 1920f, (anchor.y - 0.5f) * 1080f);
+        rt.anchorMin = rt.anchorMax = anchor;
+        rt.anchoredPosition -= shift;
     }
 
     public static RectTransform Rect(Transform parent, string name, Vector2 size, Vector2 pos)

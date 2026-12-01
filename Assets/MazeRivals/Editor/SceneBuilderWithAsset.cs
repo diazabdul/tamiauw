@@ -543,6 +543,7 @@ public class SceneBuilderWithAsset
         var scaler = canvasGO.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         Text roundText = CreateUIText("RoundText", canvasGO.transform,
             new Vector2(0, 1), new Vector2(0, 1), new Vector2(0.5f, 1),

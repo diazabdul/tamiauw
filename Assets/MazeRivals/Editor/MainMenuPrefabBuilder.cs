@@ -38,7 +38,7 @@ public static class MainMenuPrefabBuilder
         var scaler = root.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // 1920x1080 selalu muat penuh (16:10, 21:9, dll tidak terpotong)
         root.AddComponent<GraphicRaycaster>();
 
         Image bg = NewImage("Background", root.transform, LoadSprite("ui_bg_menu"), Color.white, Image.Type.Simple);
