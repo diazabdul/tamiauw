@@ -4,6 +4,20 @@ Dokumen ini menjelaskan hardware controller fisik yang **sudah dirakit dan diuji
 serta apa yang perlu dibuat agar controller itu menggantikan input keyboard di game Unity yang
 sudah berjalan. Baca dokumen ini bersama `BRIEF_MAZE_RIVALS.md` dan kode yang sudah ada di proyek.
 
+> **Status (Des 2026): dokumen ini adalah desain awal. Implementasi akhir sedikit berbeda.**
+> Untuk gambaran terkini baca [`README.md`](../README.md) di root repo. Perbedaan utamanya:
+>
+> | Desain awal | Implementasi sekarang |
+> |---|---|
+> | 2 LED (hijau = Meja, merah = Bola), pin D5 dan D6 | **1 LED** di D5. `T` dan `B` sama-sama menyalakannya, `O` mematikan, `I` mengedipkan sebanyak `PLAYER_ID` |
+> | Tombol tekan joystick (SW, D2) dipakai kalibrasi | D2 sekarang **push button Back** (kembali/pause). Klik joystick tidak dibaca lagi |
+> | Kolom terakhir baris data bernama `sw` | Kolom itu bernama `back` (posisi dan nilai 0/1 sama). Di Unity: `ControllerData.back` |
+> | Deteksi otomatis port saat mulai | **Port tetap per slot**: dua komponen `SerialController` (Ardity) di scene, satu per pemain. Controller yang salah slot hanya diberi peringatan (`PLAYER_ID` tidak cocok) |
+> | Kalibrasi netral joystick lewat tombol | Netral joystick diambil **otomatis** dari 30 sampel pertama setelah terhubung |
+> | Kelas `ArduinoTableInput` / `ArduinoBallInput` | Satu kelas `ArduinoPlayerInput` per pemain yang mengimplementasikan `ITableInput`, `IBallInput`, dan `IMenuInput` |
+>
+> Bagian 5 dan 6 di bawah adalah brief kerja awal dan dibiarkan apa adanya sebagai catatan sejarah.
+
 ## 1. Perubahan konsep dari brief awal
 
 Brief awal mengasumsikan input **terikat ke peran** (controller Meja dan controller Bola berbeda,
@@ -13,8 +27,8 @@ pemain bertukar tempat). Desain hardware sekarang berbeda:
 - Pemain **tidak berpindah tempat** saat peran ditukar. Controller tetap di tangan pemain yang sama.
 - Setiap controller selalu mengirim **semua** datanya (kemiringan, joystick, tombol). **Unity yang
   memutuskan** data mana yang dipakai berdasarkan peran pemain itu di ronde berjalan.
-- LED di controller menunjukkan peran saat ini: **hijau = Meja, merah = Bola**. Perintah LED dikirim
-  dari Unity tiap awal ronde.
+- LED di controller menyala sebagai pelengkap peran saat ini (desain awal: hijau = Meja, merah = Bola;
+  sekarang hanya satu LED, lihat catatan status di atas). Perintah LED dikirim dari Unity.
 
 Konsekuensinya: input harus dipetakan **per pemain**, dan `RoundManager` yang menghubungkan
 peran ke pemain di tiap ronde. Interface `ITableInput` dan `IBallInput` yang sudah ada tetap dipakai
@@ -23,20 +37,20 @@ sebagai kontrak ke gameplay, hanya implementasinya yang bertambah.
 ## 2. Hardware (per controller, keduanya identik)
 
 Komponen: Arduino Nano V3 (ATmega328P, clone CH340), MPU6050 GY-521, joystick analog KY-023,
-1 push button, 1 LED hijau, 1 LED merah, 2 resistor 220Ω.
+2 push button (Skill dan Back), 1 LED, 1 resistor 220Ω.
 
 | Fungsi | Pin Nano | Catatan |
 |---|---|---|
 | Joystick VRx | A0 | Nilai analog 0..1023, netral ±512 |
 | Joystick VRy | A1 | Nilai analog 0..1023, netral ±512 |
-| Joystick SW (tekan stik) | D2 | `INPUT_PULLUP`, ditekan = LOW |
-| Tombol Skill | D3 | `INPUT_PULLUP`, ditekan = LOW |
-| LED hijau (Meja) | D5 | Lewat resistor 220Ω, HIGH = nyala |
-| LED merah (Bola) | D6 | Lewat resistor 220Ω, HIGH = nyala |
-| MPU6050 SDA | A4 | I2C, alamat 0x68 |
+| Tombol Back | D2 | Push button, `INPUT_PULLUP`, ditekan = LOW (kaki lain ke GND) |
+| Tombol Skill | D3 | Push button, `INPUT_PULLUP`, ditekan = LOW (kaki lain ke GND) |
+| LED | D5 | Lewat resistor 220Ω, HIGH = nyala |
+| MPU6050 SDA | A4 | I2C, alamat 0x68 (atau 0x69) |
 | MPU6050 SCL | A5 | I2C |
 
-Tidak ada tombol kalibrasi terpisah. Fungsi kalibrasi dipegang oleh **tombol tekan joystick (D2)**.
+Tidak ada tombol kalibrasi terpisah. Netral joystick dikalibrasi otomatis di Unity, dan klik joystick
+(SW) tidak dihubungkan.
 
 Koneksi ke komputer: kabel USB data, satu per controller, keduanya ke laptop yang sama.
 Baud rate Serial **115200**.
@@ -59,7 +73,7 @@ HELLO,<id>
 Lalu terus-menerus sekitar 60 kali per detik (interval ±16 ms):
 
 ```
-D,<id>,<pitch>,<roll>,<joyX>,<joyY>,<skill>,<sw>
+D,<id>,<pitch>,<roll>,<joyX>,<joyY>,<skill>,<back>
 ```
 
 | Field | Tipe | Arti |
@@ -70,7 +84,7 @@ D,<id>,<pitch>,<roll>,<joyX>,<joyY>,<skill>,<sw>
 | joyX | int 0..1023 | Nilai mentah `analogRead(A0)` |
 | joyY | int 0..1023 | Nilai mentah `analogRead(A1)` |
 | skill | 0 atau 1 | 1 = tombol skill sedang ditekan |
-| sw | 0 atau 1 | 1 = tombol tekan joystick sedang ditekan |
+| back | 0 atau 1 | 1 = tombol Back sedang ditekan (dulu `sw`, tombol tekan joystick) |
 
 Contoh: `D,1,-3.4,12.1,512,498,0,0`
 
@@ -86,12 +100,12 @@ Satu karakter per perintah, tanpa newline:
 
 | Karakter | Efek |
 |---|---|
-| `T` | LED hijau nyala, merah mati (peran Meja / Table) |
-| `B` | LED merah nyala, hijau mati (peran Bola / Ball) |
-| `O` | Kedua LED mati |
-| `I` | Kedip identifikasi: kedua LED berkedip sebanyak `id` kali, lalu kembali ke keadaan LED sebelumnya |
+| `T` | LED nyala (peran Meja / Table) |
+| `B` | LED nyala (peran Bola / Ball) |
+| `O` | LED mati |
+| `I` | Kedip identifikasi: LED berkedip sebanyak `id` kali, lalu kembali ke keadaan LED sebelumnya |
 
-Saat boot, kedua LED mati sampai ada perintah dari Unity.
+Dengan satu LED, `T` dan `B` tidak dibedakan. Saat boot, LED mati sampai ada perintah dari Unity.
 
 ## 4. Firmware Arduino
 
