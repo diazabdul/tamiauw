@@ -1,4 +1,4 @@
-# TAMIAUW (Maze Rivals)
+# TAMIAUW
 
 An **asymmetric, competitive 3D game for two players on one computer**, built in Unity and played with either a keyboard or two custom Arduino controllers.
 
@@ -299,16 +299,10 @@ Design and planning notes written during development are in `Assets/`:
 - [`BRIEF_AUDIO.md`](Assets/BRIEF_AUDIO.md), [`BRIEF_UI_ASSETS.md`](Assets/BRIEF_UI_ASSETS.md), [`BRIEF_LEVEL_WASTAFEL.md`](Assets/BRIEF_LEVEL_WASTAFEL.md): audio, UI and level briefs
 
 ## Credits
-
-- **Authors**: Diaz Abdul and team *(add the remaining team members here)*
 - **Course**: Teknologi Media dan Aplikasi Interaktif, Semester 3
 - **Third-party assets**
-  - [Feel](https://feel.moremountains.com/) by More Mountains (game feel, feedbacks)
   - [Ardity](https://github.com/dwilches/Ardity) by Daniel Wilches (Unity ↔ Arduino serial)
   - [DOTween](http://dotween.demigiant.com/) by Demigiant (tweening)
   - [Eflatun.SceneReference](https://github.com/starikcetin/Eflatun.SceneReference)
   - Fredoka font (Google Fonts, SIL Open Font License)
 
-## License
-
-*(Add a license here, or state "All rights reserved" if the project is not open source.)*
