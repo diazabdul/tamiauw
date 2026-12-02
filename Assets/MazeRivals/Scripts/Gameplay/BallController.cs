@@ -30,6 +30,7 @@ public class BallController : MonoBehaviour
 
     public float BoostCooldownRemaining => _boostCooldownTimer;
     public BallState State => _state;
+    public float LastBoostTime { get; private set; } = -10f;
     public float Radius { get { Init(); return _radius; } }
 
     public void Inject(IBallInput input) => _input = input;
@@ -49,6 +50,7 @@ public class BallController : MonoBehaviour
         _col = GetComponent<SphereCollider>();
         float scale = Mathf.Max(transform.lossyScale.x, transform.lossyScale.y, transform.lossyScale.z);
         _radius = _col.radius * scale;
+        if (GetComponent<BallTrail>() == null) gameObject.AddComponent<BallTrail>();
         EnterKinematic();
     }
 
@@ -138,7 +140,7 @@ public class BallController : MonoBehaviour
         _col.enabled = false;
     }
 
-    void BeginFall()
+    void BeginFall(bool burned = false)
     {
         Sfx.Play(SfxId.BallFall);
         Vector2 v = _world.Body.velocity;
@@ -156,6 +158,14 @@ public class BallController : MonoBehaviour
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
         _rb.velocity = worldVelocity;
         _rb.angularVelocity = Vector3.zero;
+
+        if (burned)
+        {
+            // Terbakar: terlempar ke atas sambil berputar, api dan asap.
+            _rb.velocity = worldVelocity * 0.5f + Vector3.up * 6f;
+            _rb.angularVelocity = new Vector3(Random.Range(-12f, 12f), 0f, Random.Range(-12f, 12f));
+            StoveBurnFx.Play(gameObject, _radius);
+        }
     }
 
     void Update()
@@ -164,7 +174,7 @@ public class BallController : MonoBehaviour
 
         _boostCooldownTimer = Mathf.Max(0f, _boostCooldownTimer - Time.deltaTime);
 
-        if (_input.SkillPressedThisFrame && _boostCooldownTimer <= 0f)
+        if (SkillRules.Enabled && _input.SkillPressedThisFrame && _boostCooldownTimer <= 0f)
             _boostRequested = true;
     }
 
@@ -205,6 +215,7 @@ public class BallController : MonoBehaviour
                     dir = Vector2.up;
 
                 Sfx.Play(SfxId.BallBoost);
+                LastBoostTime = Time.time;
                 body.velocity += dir * config.boostForce;
                 _speedCap = Mathf.Max(_speedCap, body.velocity.magnitude);
                 _boostCooldownTimer = config.boostCooldown;
@@ -230,6 +241,17 @@ public class BallController : MonoBehaviour
             if ((p - holes[i].position).sqrMagnitude < r * r)
             {
                 BeginFall();
+                return;
+            }
+        }
+
+        var stoves = StoveTrap.All;
+        for (int i = 0; i < stoves.Count; i++)
+        {
+            if (!stoves[i].IsDeadly) continue;
+            if (stoves[i].Hits(p, _table.WorldToPlane(stoves[i].transform.position), _radius))
+            {
+                BeginFall(true);
                 return;
             }
         }
@@ -317,7 +339,7 @@ public class BallController : MonoBehaviour
             float speed = _world.Body.velocity.magnitude;
             level = Mathf.InverseLerp(0.2f, Mathf.Max(0.5f, config.ballMaxSpeed), speed);
         }
-        Sfx.SetLoop(SfxId.BallRollLoop, level, Mathf.Lerp(0.7f, 1.6f, level));
+        Sfx.SetLoop(SfxId.BallRollLoop, level * 0.8f, Mathf.Lerp(0.8f, 1.3f, level));
     }
 
     void LateUpdate()

@@ -6,6 +6,6 @@ public struct ControllerData
     public int joyX;
     public int joyY;
     public int skill;
-    public int sw;
+    public int back;
     public bool connected;
 }

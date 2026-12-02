@@ -15,7 +15,7 @@ public static class PlaySceneMenu
 {
     const int BasePriority = 100;
     const string BootstrapperPath = "Assets/Scenes/Bootstrapper.unity";
-    const string RegistryPath = "Assets/MazeRivals/Config/LevelRegistry.asset";
+    const string RegistryPath = "Assets/MazeRivals/Config/Level Data/LevelRegistry.asset";
     const string GameConfigPath = "Assets/MazeRivals/Config/GameConfig.asset";
     const string CleanupKey = "MazeRivals.PlayCleanup";
     const string SpawnMarkerName = "BallStart";

@@ -10,6 +10,9 @@ public class PauseMenuUI : MonoBehaviour
     [SerializeField] Button restartButton;
     [SerializeField] Button mainMenuButton;
 
+    [SerializeField] Button howToButton;
+    [SerializeField] Button settingsButton;
+
     readonly MenuButtonList _list = new MenuButtonList();
     Action _onResume;
     Action _onRestart;
@@ -27,9 +30,11 @@ public class PauseMenuUI : MonoBehaviour
 
         Bind(resumeButton, () => _onResume?.Invoke());
         Bind(restartButton, () => _onRestart?.Invoke());
+        Bind(howToButton, () => HowToPlayOverlay.Open());
+        Bind(settingsButton, () => SettingsOverlay.Open());
         Bind(mainMenuButton, () => _onMainMenu?.Invoke());
 
-        _list.Set(new[] { resumeButton, restartButton, mainMenuButton }, 0);
+        _list.Set(new[] { resumeButton, restartButton, howToButton, settingsButton, mainMenuButton }, 0);
         Sfx.Play(SfxId.UiPauseOpen);
     }
 
@@ -38,7 +43,9 @@ public class PauseMenuUI : MonoBehaviour
     // Dipanggil RoundManager tiap frame saat jeda. Esc/Back = lanjut main.
     public void Tick(IMenuInput input)
     {
-        if (input == null) return;
+        if (input == null || SettingsOverlay.IsOpen || HowToPlayOverlay.IsOpen) return;
+        // Tombol yang menutup overlay jangan ikut terbaca di menu ini pada frame yang sama.
+        if (Time.frameCount - Mathf.Max(SettingsOverlay.LastCloseFrame, HowToPlayOverlay.LastCloseFrame) <= 1) return;
 
         if (input.BackPressed)
         {

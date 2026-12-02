@@ -40,8 +40,11 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuI
     int _menuV;
     bool _navHeldX;
     bool _navHeldY;
-    bool _swPrevious;
+    bool _backPrevious;
     bool _backThisFrame;
+
+    // Pengali sensitivitas dari Settings (diatur InputProvider).
+    public float SensitivityScale { get; set; } = 1f;
 
     public Vector2 Tilt => _tilt;
     public Vector2 Move => _move.sqrMagnitude > 0.01f ? _move.normalized : Vector2.zero;
@@ -151,7 +154,7 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuI
         if (config.invertTiltX) tiltX = -tiltX;
         if (config.invertTiltY) tiltY = -tiltY;
 
-        _tilt = new Vector2(tiltX, tiltY);
+        _tilt = new Vector2(Mathf.Clamp(tiltX * SensitivityScale, -1f, 1f), Mathf.Clamp(tiltY * SensitivityScale, -1f, 1f));
 
         // --- Hitung Move (joystick) ---
         float joyNormX = (data.joyX - _joyXCenter) / 512f;
@@ -177,9 +180,9 @@ public class ArduinoPlayerInput : MonoBehaviour, ITableInput, IBallInput, IMenuI
         _menuH = NavStep(_move.x, ref _navHeldX);
         _menuV = NavStep(_move.y, ref _navHeldY);
 
-        bool currentSw = data.sw == 1;
-        _backThisFrame = currentSw && !_swPrevious;
-        _swPrevious = currentSw;
+        bool currentBack = data.back == 1;
+        _backThisFrame = currentBack && !_backPrevious;
+        _backPrevious = currentBack;
     }
 
     static int NavStep(float axis, ref bool held)

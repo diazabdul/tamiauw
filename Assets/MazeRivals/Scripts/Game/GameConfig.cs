@@ -42,6 +42,8 @@ public class GameConfig : ScriptableObject
     [Header("Round")]
     public float roundDuration = 60f;
     public int roundsPerMatch = 4;
+    [Tooltip("Pasangan ronde tambahan (DEUCE) kalau skor seri setelah ronde reguler. Tiap pasangan = 2 ronde dengan peran bertukar. 0 = tanpa deuce.")]
+    [Min(0)] public int deucePairs = 1;
     public int ballLives = 3;
     public float respawnDelay = 1f;
 

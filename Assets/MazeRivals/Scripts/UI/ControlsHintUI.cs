@@ -3,7 +3,7 @@ using UnityEngine;
 
 // Petunjuk kontrol satu pemain: label gerak (TILT/ROLL), tombol gerak, dan tombol skill.
 // Mengikuti perangkat pemain itu: keyboard (tombol dibaca dari KeyboardPlayerInput) atau controller (ikon).
-// Diperiksa tiap frame, jadi petunjuk ikut berganti kalau controller dicabut/dipasang di tengah match.
+// Diperbarui lewat event InputProvider.DevicesChanged, jadi petunjuk ikut berganti kalau controller dicabut/dipasang di tengah match.
 public class ControlsHintUI : MonoBehaviour
 {
     [SerializeField] TMP_Text moveLabel;
@@ -44,7 +44,16 @@ public class ControlsHintUI : MonoBehaviour
         Refresh();
     }
 
-    void Update()
+    void OnEnable()
+    {
+        InputProvider.DevicesChanged += OnDevicesChanged;
+        OnDevicesChanged();
+    }
+
+    void OnDisable() => InputProvider.DevicesChanged -= OnDevicesChanged;
+
+    // Dipanggil saat controller terhubung/terputus, dan sekali saat petunjuk diaktifkan.
+    void OnDevicesChanged()
     {
         if (!_applied) return;
         if (CurrentDevice() != _device) Refresh();
@@ -67,6 +76,15 @@ public class ControlsHintUI : MonoBehaviour
 
         if (keyboard) ApplyKeyboard();
         else ApplyController();
+
+        // Level tanpa skill: sembunyikan tombol skill (dan grup pembungkusnya kalau namanya jelas skill).
+        if (skillKey != null)
+        {
+            Transform p = skillKey.transform.parent;
+            string n = p != null ? p.name.ToLowerInvariant() : "";
+            bool wrapper = p != null && p != transform && (n.Contains("skill") || n.Contains("trap") || n.Contains("boost"));
+            (wrapper ? p.gameObject : skillKey.gameObject).SetActive(SkillRules.Enabled);
+        }
     }
 
     void ApplyKeyboard()
@@ -109,7 +127,7 @@ public class ControlsHintUI : MonoBehaviour
         cap.SetText(KeyName(key));
     }
 
-    static string KeyName(KeyCode key)
+    public static string KeyName(KeyCode key)
     {
         switch (key)
         {

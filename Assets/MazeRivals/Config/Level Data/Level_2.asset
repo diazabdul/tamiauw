@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fabba55b51b3f1549abf3e9c6650baf0, type: 3}
+  m_Name: Level_2
+  m_EditorClassIdentifier: 
+  levelName: Level 2
+  thumbnail: {fileID: 21300000, guid: 9846f69fcf5837c4ca9c107706e58382, type: 3}
+  previewFrames:
+  - {fileID: 21300000, guid: d2c6eb794feacb14e8c5e12d88a92cc8, type: 3}
+  - {fileID: 21300000, guid: b0d6d39e83c96fe4a822729d4a192d6e, type: 3}
+  - {fileID: 21300000, guid: f605b7df478437745907e17fcdc4de0a, type: 3}
+  - {fileID: 21300000, guid: 1a5e6ddb740bbc44ba23233c5ccd8245, type: 3}
+  - {fileID: 21300000, guid: 7559fe86fd03af24bb12cdf55a365964, type: 3}
+  - {fileID: 21300000, guid: 67ac15afe5872f94c92b319d432ff6cd, type: 3}
+  - {fileID: 21300000, guid: a79936a5e4540b04eb5908df9b957857, type: 3}
+  - {fileID: 21300000, guid: f2148752e47dc45408ca7955ad43dbef, type: 3}
+  - {fileID: 21300000, guid: 4ba187be849bf3c4a8411da856e33ebc, type: 3}
+  - {fileID: 21300000, guid: f0eb652c335eb854a8fdb79b8cb9ee0d, type: 3}
+  - {fileID: 21300000, guid: b0cef3f5c61da87468ac7c3cf6de2f8d, type: 3}
+  - {fileID: 21300000, guid: e152147246adcc04ea8f0eda8bcaa2fc, type: 3}
+  - {fileID: 21300000, guid: 383b1b24864c8a543b189be774062447, type: 3}
+  - {fileID: 21300000, guid: 050d0add2b3cfe147b90a2aaa12f0df5, type: 3}
+  - {fileID: 21300000, guid: 82d934c4951b76e49bd4583e2433949c, type: 3}
+  - {fileID: 21300000, guid: 18e792e499cbc854aacfdb145cc2ee5e, type: 3}
+  - {fileID: 21300000, guid: eb45b48cbc1101940a759176e8a494b1, type: 3}
+  - {fileID: 21300000, guid: ebc60d05b89281c4f83a5df1443131ef, type: 3}
+  - {fileID: 21300000, guid: 97f83dcddf66237428e9ec9ddd211dcf, type: 3}
+  - {fileID: 21300000, guid: e63ed34667d09a143a89242df6e49235, type: 3}
+  - {fileID: 21300000, guid: db23c2dcbeed5d946bc673928a00386a, type: 3}
+  - {fileID: 21300000, guid: 17479071e21fe5f4a84aafab4b339fc2, type: 3}
+  - {fileID: 21300000, guid: bbdb8121162cee34684d37a02174418b, type: 3}
+  - {fileID: 21300000, guid: 661ed455f6df6604ebd253fa520faa41, type: 3}
+  - {fileID: 21300000, guid: 82fe79ca82c315e4091c475df7f2be08, type: 3}
+  - {fileID: 21300000, guid: a7d2837cac1b3374d86aba64b1aa972b, type: 3}
+  - {fileID: 21300000, guid: f8fcf938f35eaeb4ab175c446fc4b251, type: 3}
+  - {fileID: 21300000, guid: 756bf981b3f4f924a91f688366a7da38, type: 3}
+  - {fileID: 21300000, guid: 8091a8b0021b4f645a26dd98dacb16d3, type: 3}
+  - {fileID: 21300000, guid: cab694f4e72abd4478d6c401841525ac, type: 3}
+  - {fileID: 21300000, guid: 0133cbb84dc2d554c884538cc176597d, type: 3}
+  - {fileID: 21300000, guid: 7c90ab7bca02b3843a8bdbf05b7e30d6, type: 3}
+  - {fileID: 21300000, guid: 9c3aa0f78ef0c17409e0a96fa77d6b2c, type: 3}
+  - {fileID: 21300000, guid: a73b22499d9034047a04ec16f7879020, type: 3}
+  - {fileID: 21300000, guid: a1f718535d9134e4d9ede46bf245b53b, type: 3}
+  - {fileID: 21300000, guid: 4037a9af5118656428ceb114058f6fe1, type: 3}
+  - {fileID: 21300000, guid: 1bc35e3452c090341b9e175837c8d400, type: 3}
+  - {fileID: 21300000, guid: b1d9960b198492641b3d2d4d318f4fe8, type: 3}
+  - {fileID: 21300000, guid: 39f90270ade897b408182155f440b506, type: 3}
+  - {fileID: 21300000, guid: c3ef2676a8cb64e4398892543c7bbe64, type: 3}
+  - {fileID: 21300000, guid: 905c4a25861229e4b859d6c24e698e42, type: 3}
+  - {fileID: 21300000, guid: b8e1d33e5e280804e8cfec79839d166a, type: 3}
+  - {fileID: 21300000, guid: 07db7266347b7c2438e3fdd213d52a38, type: 3}
+  - {fileID: 21300000, guid: 6b5fc0bc175744b458b4093eeb87c841, type: 3}
+  - {fileID: 21300000, guid: ad6f6696b272ee3429b3fa7e7f899c36, type: 3}
+  - {fileID: 21300000, guid: 2fd146e1db257084ea3b91c0d1cbfd68, type: 3}
+  - {fileID: 21300000, guid: 4160a27855122974e82f3bfcbe4dc633, type: 3}
+  - {fileID: 21300000, guid: 819e65b1b9392e043b71c62fad546cad, type: 3}
+  previewFps: 12
+  scene:
+    asset: {fileID: 102900000, guid: 9e9fe9a12a1d7394aa6e96e14f29dd02, type: 3}
+    guid: 9e9fe9a12a1d7394aa6e96e14f29dd02
+  ambience: 1
+  hiddenInMenu: 0
+  isTutorial: 0
+  tutorialPart: 1
+  ballSpawnPosition: {x: 10.5, y: 6.5, z: 5.45}
+  description: Hard. Every board mechanic packed tighter. No skills.
+  skillsEnabled: 0
+  roundDuration: 90
+  maxPitch: 12
+  maxRoll: 12

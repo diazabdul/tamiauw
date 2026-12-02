@@ -42,7 +42,7 @@ public class ControllerTestUI : MonoBehaviour
         y += lineH;
         GUI.Label(new Rect(x, y, 300, lineH),
             "Skill: " + (data.skill == 1 ? "DITEKAN" : "-") +
-            "  SW: " + (data.sw == 1 ? "DITEKAN" : "-"));
+            "  BACK: " + (data.back == 1 ? "DITEKAN" : "-"));
         y += lineH + 5;
 
         // --- Processed data dari ArduinoPlayerInput ---

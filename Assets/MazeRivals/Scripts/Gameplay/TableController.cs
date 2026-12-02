@@ -45,6 +45,7 @@ public class TableController : MonoBehaviour
             foreach (var gate in trapGates)
                 if (gate != null) gate.ForceClose();
         }
+        for (int i = 0; i < StoveTrap.All.Count; i++) StoveTrap.All[i].ForceReset();
     }
 
     public void ResetTilt()
@@ -73,11 +74,14 @@ public class TableController : MonoBehaviour
         _trapCooldownTimer = Mathf.Max(0f, _trapCooldownTimer - Time.deltaTime);
         UpdatePunishment();
 
-        if (_input.SkillPressedThisFrame && _trapCooldownTimer <= 0f && trapGates != null && trapGates.Length > 0)
+        bool hasTraps = (trapGates != null && trapGates.Length > 0) || StoveTrap.All.Count > 0;
+        if (SkillRules.Enabled && _input.SkillPressedThisFrame && _trapCooldownTimer <= 0f && hasTraps)
         {
             Sfx.Play(SfxId.TableTrap);
-            foreach (var gate in trapGates)
-                if (gate != null) gate.Activate(config.trapDuration);
+            if (trapGates != null)
+                foreach (var gate in trapGates)
+                    if (gate != null) gate.Activate(config.trapDuration);
+            for (int i = 0; i < StoveTrap.All.Count; i++) StoveTrap.All[i].Activate();
             _trapCooldownTimer = config.trapCooldown;
         }
     }
@@ -176,7 +180,7 @@ public class TableController : MonoBehaviour
 
         // Derit kayu: volume mengikuti kecepatan miring (derajat per detik), bukan besar kemiringannya.
         float angularSpeed = Quaternion.Angle(previousRotation, _logicalRotation) / Mathf.Max(0.0001f, Time.fixedDeltaTime);
-        float tiltLevel = Mathf.Clamp01(angularSpeed / 30f);
+        float tiltLevel = Mathf.Clamp01((angularSpeed - 8f) / 40f) * 0.7f;   // gerak kecil/diam = hening
         Sfx.SetLoop(SfxId.TableTiltLoop, tiltLevel, Mathf.Lerp(0.85f, 1.2f, tiltLevel));
     }
 }

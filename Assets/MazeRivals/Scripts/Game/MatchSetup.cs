@@ -1,19 +1,22 @@
 // Pilihan pemain untuk satu match: nickname dan kucing. Disimpan di GameSceneLoader (persisten).
 public class PlayerSlot
 {
-    public string nickname;
+    readonly bool _isPlayerA;
+
+    // Nama diambil dari Settings (kosong = "Player A"/"Player B").
+    public string nickname => GameSettings.GetName(_isPlayerA);
     public CatDefinition cat;
 
-    public PlayerSlot(string defaultNickname)
+    public PlayerSlot(bool isPlayerA)
     {
-        nickname = defaultNickname;
+        _isPlayerA = isPlayerA;
     }
 }
 
 public class MatchSetup
 {
-    public readonly PlayerSlot A = new PlayerSlot("Player A");
-    public readonly PlayerSlot B = new PlayerSlot("Player B");
+    public readonly PlayerSlot A = new PlayerSlot(true);
+    public readonly PlayerSlot B = new PlayerSlot(false);
 
     public PlayerSlot Get(bool playerA) => playerA ? A : B;
 

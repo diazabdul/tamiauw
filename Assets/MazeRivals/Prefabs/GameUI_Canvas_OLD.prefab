@@ -6399,7 +6399,7 @@ MonoBehaviour:
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1920, y: 1080}
-  m_ScreenMatchMode: 0
+  m_ScreenMatchMode: 1
   m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
@@ -6485,6 +6485,8 @@ MonoBehaviour:
   skillCooldownPlayerB: {fileID: 4195421094442017980}
   skillLabelPlayerB: {fileID: 4841055655737557213}
   skillStatusPlayerB: {fileID: 8559343012129791323}
+  controlsHintPlayerA: {fileID: 0}
+  controlsHintPlayerB: {fileID: 0}
   roleIconTable: {fileID: 21300000, guid: 38a8bd728d304964c92dad26e3dbb296, type: 3}
   roleIconBall: {fileID: 21300000, guid: fd368a6271ea13245a1efa1157069533, type: 3}
   skillIconTrap: {fileID: 21300000, guid: 37647366204d6ab46bbd8129780d220f, type: 3}
@@ -6492,10 +6494,9 @@ MonoBehaviour:
   dimOverlay: {fileID: 268711341086916449}
   dimDuration: 1.1
   dimAlpha: 0.45
-  swapPanel: {fileID: 8669884440566940025}
-  swapText: {fileID: 4338025909984390115}
-  matchEndPanel: {fileID: 2762478494896612037}
-  matchEndText: {fileID: 7946672568881740236}
+  swapScreen: {fileID: 0}
+  matchResultsScreen: {fileID: 0}
+  pauseMenu: {fileID: 0}
   trapCooldownText: {fileID: 1125240732738269573}
   boostCooldownText: {fileID: 5009724636312901270}
 --- !u!1 &5815001059319815484

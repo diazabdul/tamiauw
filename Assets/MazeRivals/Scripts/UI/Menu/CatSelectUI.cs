@@ -80,6 +80,14 @@ public class CatSelectUI : MenuScreenBase
             return;
         }
 
+        // Tombol kembali controller pemain yang belum mengunci kucing: kembali ke Home (seperti Esc).
+        if ((!_locked[0] && Inputs.MenuA.BackPressed) || (!_locked[1] && Inputs.MenuB.BackPressed))
+        {
+            Sfx.Play(SfxId.UiBack);
+            Flow.Show(MenuScreen.Home);
+            return;
+        }
+
         bool changed = HandlePlayer(0, Inputs.MenuA) | HandlePlayer(1, Inputs.MenuB);
         if (changed) Refresh();
 
